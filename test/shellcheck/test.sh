@@ -24,7 +24,7 @@ check 'shellcheck runs' shellcheck --version
 
 # Must match the version of the archives pinned in install.sh. Renovate bumps both in one pull
 # request (renovate.json). A bump by hand that leaves this behind is caught here.
-check 'shellcheck reports version 0.11.0' bash -c 'set -o pipefail; shellcheck --version | grep -qx "version: 0.11.0"'
+check 'shellcheck reports version 0.12.0' bash -c 'set -o pipefail; shellcheck --version | grep -qx "version: 0.12.0"'
 
 # The binary comes from the release archive, not the distribution's package, whose version would be
 # the distribution's choice rather than this feature's.
