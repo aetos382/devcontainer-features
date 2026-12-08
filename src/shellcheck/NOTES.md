@@ -7,7 +7,7 @@
 
 ## Versioning
 
-This feature has no `version` option. Each release of the feature installs exactly one ShellCheck version, currently **0.11.0**, so that only one set of digests has to be maintained. A new ShellCheck release is picked up by releasing a new version of this feature: Renovate proposes the new version together with its digests in this repository.
+This feature has no `version` option. Each release of the feature installs exactly one ShellCheck version, currently **0.12.0**, so that only one set of digests has to be maintained. A new ShellCheck release is picked up by releasing a new version of this feature: Renovate proposes the new version together with its digests in this repository.
 
 Because `devcontainer-lock.json` pins the feature version, it pins the ShellCheck version as well. Dependabot's `devcontainers` ecosystem proposes feature updates, and with them ShellCheck updates.
 

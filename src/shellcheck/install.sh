@@ -50,10 +50,10 @@ esac
 # The .tar.gz assets are used rather than .tar.xz because gzip is essential on Debian and Ubuntu,
 # whereas xz-utils would have to be installed just for this.
 ARCHIVES='
-b7af85e41cc99489dcc21d66c6d5f3685138f06d34651e6d34b42ec6d54fe6f6  shellcheck-v0.11.0.linux.x86_64.tar.gz
-68a8133197a50beb8803f8d42f9908d1af1c5540d4bb05fdfca8c1fa47decefc  shellcheck-v0.11.0.linux.aarch64.tar.gz
-a70e86454e9ae1a328aeafe62629d04ffea93b99138bfe1203083e2621b5ca4f  shellcheck-v0.11.0.linux.riscv64.tar.gz
-89f29e76e881122416eb95947f812b1496ff9a46d1e1676abe1e3f3f903b0f46  shellcheck-v0.11.0.linux.armv6hf.tar.gz
+11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e  shellcheck-v0.12.0.linux.x86_64.tar.gz
+67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed  shellcheck-v0.12.0.linux.aarch64.tar.gz
+ecf75f8c34d11a61a11b7244f93b23226c7f6bbe2f7d692547e717f59605ebc6  shellcheck-v0.12.0.linux.riscv64.tar.gz
+b92d9772a4120fe310d6983fee7fa2341858b510b91c928db58c917cbb9862b9  shellcheck-v0.12.0.linux.armv6hf.tar.gz
 '
 
 # '|| true' because grep exits 1 when nothing matches, which the check below reports with a message
