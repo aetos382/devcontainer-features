@@ -6,12 +6,6 @@ on:
         description: "The ID of the Feature to test, or _global for the scenarios in test/_global."
         type: string
         required: true
-      # There is no default: a default would silently extend every Feature to an architecture added
-      # to it later, including Features whose upstream has no build for it.
-      architectures:
-        description: 'The architectures to test on, as a JSON array such as ["amd64", "arm64"].'
-        type: string
-        required: true
 
 permissions:
   contents: read
@@ -39,10 +33,9 @@ jobs:
         id: targets
         env:
           FEATURE: ${{ inputs.feature }}
-          ARCHITECTURES: ${{ inputs.architectures }}
           # The architectures this repository supports, each mapped to a native runner of
           # that architecture. A runner is pinned by a label that names a release, like the base
-          # images below. The test jobs of the CI workflow name only these keys in architectures.
+          # images below. Each test/<id>/architectures.json names only these keys.
           # This object and the baseImage matrix belong to the repository: the
           # dev-container-feature-development plugin reads them as the supported platforms, and
           # its init-repository skill does not change them once written. Change them only
@@ -55,8 +48,8 @@ jobs:
             }
         run: |
           set -euo pipefail
-          fix_feature='Fix feature of the calling job in the CI workflow.'
-          fix_architectures='Fix architectures of the calling job in the CI workflow.'
+          # The ID comes from a directory name under src/, so a wrong ID is fixed by renaming it.
+          fix_feature="Rename the Feature: src/${FEATURE}, test/${FEATURE}, and the id in its devcontainer-feature.json."
           # Runs a check with jq. Returns 1 when the check is false, and stops the step when jq itself
           # fails, so that a broken filter is not reported as a wrong input.
           check() {
@@ -69,7 +62,7 @@ jobs:
             return "${status}"
           }
           # The ID is checked before it is used in a path. Without the check, a value such as
-          # timezone/../locale passes as the Feature locale, and one with ../ reaches outside src/ and test/.
+          # op/../locale passes as the Feature locale, and one with ../ reaches outside src/ and test/.
           # The pattern is that of a component of an OCI repository name, under which Features are
           # published.
           if [ "${FEATURE}" = _global ]; then
@@ -77,7 +70,7 @@ jobs:
             no_scenarios='There are no global scenarios to test'
           elif [[ "${FEATURE}" =~ ^[a-z0-9]+([._-][a-z0-9]+)*$ ]]; then
             if [ ! -f "src/${FEATURE}/devcontainer-feature.json" ]; then
-              echo "::error::'${FEATURE}' is not a Feature of this repository: src/${FEATURE}/devcontainer-feature.json is missing. ${fix_feature}"
+              echo "::error::'${FEATURE}' is not a Feature of this repository: src/${FEATURE}/devcontainer-feature.json is missing."
               exit 1
             fi
             test_dir="test/${FEATURE}"
@@ -110,16 +103,26 @@ jobs:
             echo "::error::${no_scenarios}: ${test_dir}/scenarios.json must be a JSON object with at least one scenario."
             exit 1
           fi
-          # Slurped, so that several JSON values in a row are rejected instead of being checked one by
-          # one. An input that is not JSON at all is rejected by jq -s before the filter runs, so it is
-          # checked separately.
-          if ! jq -s empty <<< "${ARCHITECTURES}" ||
-            ! check -s 'length == 1 and (.[0] | type == "array" and length > 0 and all(type == "string"))' <<< "${ARCHITECTURES}"; then
-            echo "::error::The architectures of '${FEATURE}' must be a non-empty JSON array of strings, not '${ARCHITECTURES}'. ${fix_architectures}"
+          # There is no default: a default would silently extend every Feature to an architecture added to
+          # RUNNERS later, including Features whose upstream has no build for it. The CLI does not read
+          # this file; it only copies it along with the rest of the test directory.
+          architectures_file="${test_dir}/architectures.json"
+          fix_architectures="Fix ${architectures_file}."
+          if [ ! -f "${architectures_file}" ]; then
+            echo "::error::The architectures to test '${FEATURE}' on are not listed: ${architectures_file} is missing. Write them as a JSON array of the architectures to test on, chosen from $(jq -c 'keys_unsorted' <<< "${RUNNERS}")."
             exit 1
           fi
-          if ! check 'length == (unique | length)' <<< "${ARCHITECTURES}"; then
-            echo "::error::The architectures of '${FEATURE}' list an architecture more than once: ${ARCHITECTURES}. ${fix_architectures}"
+          # Slurped, so that several JSON values in a row are rejected instead of being checked one by
+          # one. A file that is not JSON at all is rejected by jq -s before the filter runs, so it is
+          # checked separately.
+          if ! jq -s empty "${architectures_file}" ||
+            ! check -s 'length == 1 and (.[0] | type == "array" and length > 0 and all(type == "string"))' "${architectures_file}"; then
+            echo "::error::${architectures_file} must be a non-empty JSON array of strings. ${fix_architectures}"
+            exit 1
+          fi
+          architectures="$(jq -c '.' "${architectures_file}")"
+          if ! check 'length == (unique | length)' <<< "${architectures}"; then
+            echo "::error::${architectures_file} lists an architecture more than once: ${architectures}. ${fix_architectures}"
             exit 1
           fi
           # Decided by the exit status of jq, not by whether the unknown names it prints are empty: an
@@ -127,22 +130,22 @@ jobs:
           # ShellCheck does not see that check passes the filter to jq, whose variables are meant to
           # stay unexpanded.
           # shellcheck disable=SC2016
-          if ! check --argjson runners "${RUNNERS}" 'all(.[]; . as $arch | $runners | has($arch))' <<< "${ARCHITECTURES}"; then
-            unknown="$(jq -c --argjson runners "${RUNNERS}" 'map(select(. as $arch | $runners | has($arch) | not))' <<< "${ARCHITECTURES}")"
-            echo "::error::The architectures of '${FEATURE}' include ones this workflow does not test: ${unknown}. Supported: $(jq -c 'keys_unsorted' <<< "${RUNNERS}"). ${fix_architectures}"
+          if ! check --argjson runners "${RUNNERS}" 'all(.[]; . as $arch | $runners | has($arch))' <<< "${architectures}"; then
+            unknown="$(jq -c --argjson runners "${RUNNERS}" 'map(select(. as $arch | $runners | has($arch) | not))' <<< "${architectures}")"
+            echo "::error::${architectures_file} lists ones this workflow does not test: ${unknown}. Supported: $(jq -c 'keys_unsorted' <<< "${RUNNERS}"). ${fix_architectures}"
             exit 1
           fi
-          architectures="$(jq -c '.' <<< "${ARCHITECTURES}")"
           runners="$(jq -c '.' <<< "${RUNNERS}")"
           echo "architectures=${architectures}" >> "${GITHUB_OUTPUT}"
           echo "runners=${runners}" >> "${GITHUB_OUTPUT}"
           echo "Architectures: ${architectures}"
 
   # The jobs below have no name, so that GitHub names each by its job ID followed by the matrix
-  # values, such as "autogenerated (arm64, debian:13)". A name with matrix expressions would show the
-  # expressions unexpanded while the job is skipped. The values follow the order of the matrix keys,
-  # and the run-feature-tests skill of the dev-container-feature-development plugin reads the results
-  # by these names, so keep the keys and their order.
+  # values, after the name of the calling job, such as "test (mytool) / autogenerated (arm64,
+  # debian:13)". A name with matrix expressions would show the expressions unexpanded while the job
+  # is skipped. The values follow the order of the matrix keys, and the run-feature-tests skill of
+  # the dev-container-feature-development plugin reads the results by these names, so keep the keys
+  # and their order.
   autogenerated:
     needs: targets
     if: inputs.feature != '_global'
@@ -155,13 +158,12 @@ jobs:
         # least one mcr.microsoft.com/devcontainers/base image: most dev containers are built on it,
         # and its non-root vscode user is what the non-root scenarios run as.
         #
-        # Pinned to explicit releases and to digests rather than floating tags: ci-passed in ci.yml
-        # gates the main branch ruleset, so an image that moves to a new release, or is rebuilt under
-        # the same tag, would block every pull request, not just surface a warning. Changing a tag is
-        # therefore a deliberate change. Renovate refreshes the digests in a pull request of its own
-        # (renovate.json), so a rebuilt image that breaks a feature fails only there. Renovate
-        # matches only entries that carry a digest, so add a new image with its digest. Each digest
-        # is that of the multi-platform index, so that it resolves on every architecture tested.
+        # Pinned to explicit releases rather than floating tags, so that the releases tested are the
+        # ones listed here. Under a floating tag, an image moving to a new release would drop the old
+        # release from the tests without notice, and could fail every pull request at once. Bumping
+        # these is therefore a deliberate change, made together with the scenarios and each
+        # Feature's NOTES.md, as the feature-testing skill of the dev-container-feature-development
+        # plugin describes.
         baseImage:
           - debian:12@sha256:2c037a04925515fdd6ea85ea14a682d0e79931f5e9f5d07b6dbfc6ba12f9e858
           - debian:13@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c2d5

@@ -1,0 +1,84 @@
+# The checks of this repository's own configuration. They are not in the CI workflow because that
+# file belongs to the dev-container-feature-development plugin, whose init-repository skill replaces
+# all of it with its template.
+name: "Repository checks"
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # A mistake in renovate.json goes unnoticed until Renovate stops after the merge, so it is
+  # validated before the merge. The reusable workflow of the shared preset repository is referenced
+  # by @main, like the presets. gh actions-lock does not pin a job-level uses (checked with v0.2.0),
+  # so it is not in actions.lock. The Renovate version is the one written in the reusable workflow,
+  # which Renovate updates there.
+  renovate-config:
+    uses: aetos382/renovate-presets/.github/workflows/renovate-config.yml@main
+
+  # A mismatch between the workflows and actions.lock, or a lockfile that cannot be read, does not
+  # show in the workflows themselves, and the pre-commit hook can be bypassed, so it is stopped here.
+  actions-lock:
+    runs-on: ubuntu-latest
+    # The token is handed to an extension fetched by tag, so it is kept read-only.
+    permissions:
+      contents: read
+    env:
+      # Used to fetch the extension and for the GitHub API calls that --verify makes.
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: "Verify actions.lock"
+        run: |
+          set -euo pipefail
+          # Verify with the same version as the dev container.
+          source .devcontainer/versions.sh
+          # Renovate regenerates actions.lock with constraints.ghActionsLock, so that has to be the
+          # same version. The shared Renovate preset updates both, but nothing else checks that they
+          # agree.
+          constraint="$(jq -r '.constraints.ghActionsLock' renovate.json)"
+          if [ "${constraint}" != "${GH_ACTIONS_LOCK_VERSION}" ]; then
+            echo "::error::constraints.ghActionsLock in renovate.json (${constraint}) differs from GH_ACTIONS_LOCK_VERSION in .devcontainer/versions.sh (${GH_ACTIONS_LOCK_VERSION})." >&2
+            exit 1
+          fi
+          gh extension install github/gh-actions-lock --pin "${GH_ACTIONS_LOCK_VERSION}"
+          # The exit code alone is not enough: when the GitHub API cannot be reached, the commits
+          # are left unverified, which is reported only as a warning finding with exit code 0.
+          # Info findings (such as the record of a deleted workflow) are allowed. Checked with v0.2.0.
+          status=0
+          result="$(gh actions-lock --no-fix --no-interactive --verify --json=valid,findings)" || status=$?
+          printf '%s\n' "${result}"
+          if [ "${status}" -ne 0 ]; then
+            exit "${status}"
+          fi
+          if ! jq -e '.valid == true and all(.findings[]; .severity == "info")' <<<"${result}" >/dev/null; then
+            echo "::error::gh actions-lock reported findings, or could not verify the pinned commits." >&2
+            exit 1
+          fi
+
+  # Aggregates the jobs above into a single check, so that the main branch ruleset can require it
+  # without being updated whenever a job is added or renamed here.
+  # Add every new job to needs. The ci-passed action fails when a job is missing there.
+  # Do not rename this job: the ruleset refers to it by this ID. The name ci-passed is taken by the
+  # CI workflow, and two checks of one name would make a required check ambiguous.
+  repository-checks-passed:
+    runs-on: ubuntu-latest
+    # When a job in needs fails, this job is skipped by default, and a skipped job satisfies a
+    # required check. always() makes it run, so that the action can fail it instead.
+    if: always()
+    needs:
+      - renovate-config
+      - actions-lock
+    permissions:
+      # The action reads this workflow file through the API.
+      contents: read
+    steps:
+      - uses: aetos382/actions/ci-passed@v1.0.0
+        with:
+          needs: ${{ toJSON(needs) }}
