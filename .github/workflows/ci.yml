@@ -1,7 +1,13 @@
-# Do not edit, move, or remove the next line. The dev-container-feature-development plugin
+# Do not edit or remove the next line. The dev-container-feature-development plugin
 # recognizes the workflow it manages by that line, whatever the name of this file.
 # dev-container-feature-development: ci
+#
+# This workflow belongs to the dev-container-feature-development plugin: its init-repository skill
+# replaces the whole file with its template. Put jobs of your own in another workflow.
 name: "CI"
+# No paths or branches filter on pull_request: when branch rules require the aggregate job
+# `ci-passed` further below, a run that is skipped never reports it, and the pull request stays
+# blocked.
 on:
   push:
     branches:
@@ -13,47 +19,13 @@ permissions:
   contents: read
 
 jobs:
-  # One job per Feature under src/, named test-<id>, that calls test-feature.yaml with the Feature's ID
-  # and the architectures to test it on. Add every one of them to needs of ci-passed below.
-  #
-  # When test/_global/scenarios.json exists, a job named test-global does the same with the feature
-  # _global and the architectures that every Feature used by the global scenarios supports.
-  test-apt-mirror:
-    uses: ./.github/workflows/test-feature.yaml
-    with:
-      feature: apt-mirror
-      architectures: '["amd64", "arm64"]'
-
-  test-claude-code:
-    uses: ./.github/workflows/test-feature.yaml
-    with:
-      feature: claude-code
-      architectures: '["amd64", "arm64"]'
-
-  test-locale:
-    uses: ./.github/workflows/test-feature.yaml
-    with:
-      feature: locale
-      architectures: '["amd64", "arm64"]'
-
-  test-shellcheck:
-    uses: ./.github/workflows/test-feature.yaml
-    with:
-      feature: shellcheck
-      architectures: '["amd64", "arm64"]'
-
-  test-timezone:
-    uses: ./.github/workflows/test-feature.yaml
-    with:
-      feature: timezone
-      architectures: '["amd64", "arm64"]'
-
   validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
 
       - name: "Validate devcontainer-feature.json files"
+        if: hashFiles('src/*/devcontainer-feature.json') != ''
         uses: devcontainers/action@v1.4.4
         with:
           validate-only: "true"
@@ -64,113 +36,96 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      # ShellCheck is preinstalled on the GitHub-hosted Ubuntu runners, so no setup step is needed.
-      # The version therefore follows the runner image and is not pinned like the actions above; a
-      # bump can surface new findings on a pull request that did not touch any script.
-      #
-      # Scripts are collected from git rather than listed here, so that adding one needs no change to
-      # this workflow. Selection is by the .sh extension, which every script in the repository has;
-      # the git hook can carry it too because .gitconfig names the file explicitly instead of relying
-      # on git's fixed hook file names. A script without the extension is silently out of scope, so
-      # keep the extension rather than widening the pathspec. The file list is printed because
-      # ShellCheck says nothing on success, which would otherwise make "checked everything, all
-      # clean" indistinguishable from "checked almost nothing" in this log.
-      #
-      # ShellCheck runs with its default rule set. The optional checks (shellcheck --list-optional)
-      # stay off; SC1091 and SC2016 are suppressed at the few call sites that need it, so that the
-      # same rules stay in force everywhere else.
+      # ShellCheck is preinstalled on the GitHub-hosted Ubuntu runners. Scripts are collected from git
+      # so that adding one needs no change here; a script without the .sh extension is out of scope.
+      # The file list is printed because ShellCheck says nothing on success.
       - name: "Run ShellCheck"
         run: |
           set -euo pipefail
           mapfile -d '' -t files < <(git ls-files -z '*.sh')
           if [ "${#files[@]}" -eq 0 ]; then
-            echo "::error::No shell script matched the pathspec. The file selection is broken." >&2
-            exit 1
+            # An empty selection is expected only before the first Feature is added. Once src/ has a
+            # Feature, it means the pathspec is broken.
+            if compgen -G 'src/*/devcontainer-feature.json' >/dev/null; then
+              echo '::error::No shell script matched the pathspec. The file selection is broken.' >&2
+              exit 1
+            fi
+            echo 'No shell scripts yet.'
+            exit 0
           fi
           printf 'Checking %s\n' "${files[@]}"
           shellcheck -- "${files[@]}"
 
-  # A mistake in renovate.json goes unnoticed until Renovate stops after the merge, so it is
-  # validated before the merge. The reusable workflow of the shared preset repository is referenced
-  # by @main, like the presets. gh actions-lock does not pin a job-level uses (checked with v0.2.0),
-  # so it is not in actions.lock. The Renovate version is the one written in the reusable workflow,
-  # which Renovate updates there.
-  renovate-config:
-    uses: aetos382/renovate-presets/.github/workflows/renovate-config.yml@main
-
-  # A mismatch between the workflows and actions.lock, or a lockfile that cannot be read, does not
-  # show in the workflows themselves, and the pre-commit hook can be bypassed, so it is stopped here.
-  actions-lock:
+  # Lists what the test job tests: every Feature under src/, and _global when
+  # test/_global/scenarios.json exists. A Feature added to src/ is tested with no change here.
+  features:
     runs-on: ubuntu-latest
-    # The token is handed to an extension fetched by tag, so it is kept read-only.
-    permissions:
-      contents: read
-    env:
-      # Used to fetch the extension and for the GitHub API calls that --verify makes.
-      GH_TOKEN: ${{ github.token }}
+    outputs:
+      targets: ${{ steps.list.outputs.targets }}
     steps:
       - uses: actions/checkout@v7.0.1
 
-      - name: "Verify actions.lock"
+      - name: "List the Features to test"
+        id: list
         run: |
           set -euo pipefail
-          # Verify with the same version as the dev container.
-          source .devcontainer/versions.sh
-          # Renovate regenerates actions.lock with constraints.ghActionsLock, so that has to be the
-          # same version. The shared Renovate preset updates both, but nothing else checks that they
-          # agree.
-          constraint="$(jq -r '.constraints.ghActionsLock' renovate.json)"
-          if [ "${constraint}" != "${GH_ACTIONS_LOCK_VERSION}" ]; then
-            echo "::error::constraints.ghActionsLock in renovate.json (${constraint}) differs from GH_ACTIONS_LOCK_VERSION in .devcontainer/versions.sh (${GH_ACTIONS_LOCK_VERSION})." >&2
-            exit 1
+          targets=()
+          for json in src/*/devcontainer-feature.json; do
+            [ -e "${json}" ] || continue
+            id="${json#src/}"
+            targets+=("${id%/devcontainer-feature.json}")
+          done
+          if [ -e test/_global/scenarios.json ]; then
+            targets+=(_global)
           fi
-          gh extension install github/gh-actions-lock --pin "${GH_ACTIONS_LOCK_VERSION}"
-          # The exit code alone is not enough: when the GitHub API cannot be reached, the commits
-          # are left unverified, which is reported only as a warning finding with exit code 0.
-          # Info findings (such as the record of a deleted workflow) are allowed. Checked with v0.2.0.
-          status=0
-          result="$(gh actions-lock --no-fix --no-interactive --verify --json=valid,findings)" || status=$?
-          printf '%s\n' "${result}"
-          if [ "${status}" -ne 0 ]; then
-            exit "${status}"
-          fi
-          if ! jq -e '.valid == true and all(.findings[]; .severity == "info")' <<<"${result}" >/dev/null; then
-            echo "::error::gh actions-lock reported findings, or could not verify the pinned commits." >&2
-            exit 1
-          fi
+          # ShellCheck does not see that $ARGS belongs to jq, where it is meant to stay unexpanded.
+          # shellcheck disable=SC2016
+          json="$(jq -nc '$ARGS.positional' --args ${targets[@]+"${targets[@]}"})"
+          echo "targets=${json}" >> "${GITHUB_OUTPUT}"
+          echo "Targets: ${json}"
 
-  # The only status check that the main branch ruleset requires. The results of all other jobs are
-  # aggregated here, so that the ruleset needs no change whenever a job is added or renamed.
-  # Add every new job to needs. A job that is missing there does not block a merge when it fails.
-  # Do not rename this job: the ruleset refers to it by this ID.
-  #
-  # Do not edit, move, or remove the next line. The dev-container-feature-development plugin finds
-  # this job by that line, which stays directly above the job ID.
-  # dev-container-feature-development: aggregate job
+  # Tests each Feature with test-feature.yaml, on the architectures in test/<id>/architectures.json.
+  # The jobs that each call generates do not count toward the limit of 256 jobs of this matrix.
+  test:
+    needs: features
+    # A matrix with no values fails the run, so the job is skipped until the first Feature is added.
+    if: needs.features.outputs.targets != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        feature: ${{ fromJSON(needs.features.outputs.targets) }}
+    uses: ./.github/workflows/test-feature.yaml
+    with:
+      feature: ${{ matrix.feature }}
+
+  # Aggregates every other job of this workflow into a single check, so that branch rules can require
+  # this one check and need no change when a Feature is added. Branch rules refer to the check by its
+  # name, which is the job ID.
   ci-passed:
-    # When a job in needs fails, this job is skipped by default, and a skipped job satisfies a
-    # required check. always() makes it run, so that it can fail here instead.
+    runs-on: ubuntu-latest
     if: always()
     needs:
-      - test-apt-mirror
-      - test-claude-code
-      - test-locale
-      - test-shellcheck
-      - test-timezone
       - validate
       - shellcheck
-      - renovate-config
-      - actions-lock
-    runs-on: ubuntu-latest
-    permissions: {}
+      - features
+      - test
     steps:
+      # `if: always()` runs this job whatever the others ended with, so it must itself reject every
+      # result other than "success": failure, cancelled, and skipped alike. The one exception is the
+      # test job while there is no Feature to test.
       - name: "Check the results of all jobs"
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           set -euo pipefail
-          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
-          if ! jq -e 'all(.[]; .result == "success")' <<<"$NEEDS" >/dev/null; then
-            echo "::error::Not all jobs succeeded." >&2
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "${NEEDS}"
+          failed="$(jq -r '
+            (.features.result == "success" and .features.outputs.targets == "[]") as $none
+            | to_entries[]
+            | select(.value.result != "success")
+            | select((.key == "test" and .value.result == "skipped" and $none) | not)
+            | "::error::\(.key) ended with \(.value.result)."' <<< "${NEEDS}")"
+          if [ -n "${failed}" ]; then
+            printf '%s\n' "${failed}"
             exit 1
           fi
