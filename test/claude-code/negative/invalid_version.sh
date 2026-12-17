@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Negative test: a malformed version.
+#
+# install.sh exits with status 1 before it downloads anything of the release, and does not install
+# claude. Covers the version check in src/claude-code/install.sh. Every download would fail here, with a
+# message of its own.
+set -euo pipefail
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+stderr_file="$(mktemp)"
+container=''
+trap 'rm -f "${stderr_file}"; [ -z "${container}" ] || docker rm -f "${container}" >/dev/null' EXIT
+container="$(docker run -d --label dev-container-feature-development.negative-test=claude-code/invalid_version \
+  -v "${PWD}/src/claude-code:/mnt/f:ro" debian:13@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c2d5 sleep infinity)"
+
+# install.sh hardcodes its endpoints, so the case runs a copy with the URLs pointed at a local
+# directory. Nothing else in the script is changed unless the case says so.
+docker exec -i "${container}" sh -eu <<'EOS'
+mkdir -p /tmp/srv/9.9.9
+sed -e 's#https://downloads.claude.ai/claude-code-releases#file:///tmp/srv#' \
+  -e 's#https://downloads.claude.ai/keys/claude-code.asc#file:///tmp/srv/claude-code.asc#' \
+  /mnt/f/install.sh > /tmp/patched.sh
+grep -qF "'file:///tmp/srv'" /tmp/patched.sh
+grep -qF "'file:///tmp/srv/claude-code.asc'" /tmp/patched.sh
+EOS
+
+status=0
+docker exec -e _REMOTE_USER=root -e VERSION=foo "${container}" sh /tmp/patched.sh 2>"${stderr_file}" || status=$?
+cat "${stderr_file}" >&2
+
+[ "${status}" -eq 1 ] || fail "expected exit status 1, got ${status}."
+grep -qF "claude-code: 'foo' does not look like a Claude Code version." "${stderr_file}" ||
+  fail 'the message about the version is missing.'
+! grep -qF 'claude-code: failed to download' "${stderr_file}" ||
+  fail 'install.sh tried to download a release.'
+docker exec "${container}" test ! -e /usr/local/bin/claude ||
+  fail '/usr/local/bin/claude exists.'

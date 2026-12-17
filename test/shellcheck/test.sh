@@ -4,7 +4,7 @@
 # not under a package manager's control, and that it actually reports findings on a script.
 #
 # The failure path of the digest verification is not covered here and cannot be: the harness treats
-# a failed build as a failed test. See negative-tests.md.
+# a failed build as a failed test. See negative/tampered_archive.sh.
 #
 # The command strings passed to 'bash -c' are single-quoted because they hold no value of this
 # script's own; their '$' has to reach that nested shell unexpanded, which is what SC2016 warns
