@@ -30,6 +30,10 @@ Installs ShellCheck from its GitHub release archive, verifying the archive again
 
 This feature has no `version` option. Each release of the feature installs exactly one ShellCheck version, currently **0.12.0**, so that only one set of digests has to be maintained. A new ShellCheck release is picked up by releasing a new version of this feature: Renovate proposes the new version together with its digests in this repository.
 
+A ShellCheck update always raises the minor version of this feature, whichever part of ShellCheck's own version changed. ShellCheck does not state that it follows semantic versioning, and its patch releases have added warnings too, so its version does not tell whether an update can affect you. The major version is raised only for incompatible changes to the feature itself, and the patch version only for fixes that leave the ShellCheck version unchanged. The one exception is 1.0.1, which moved from ShellCheck 0.11.0 to 0.12.0.
+
+A new ShellCheck version can report warnings that the previous one did not, and a CI job that runs ShellCheck can then fail. With a reference to the major version only (`:1`), such updates arrive without any change on your side. To decide yourself when to take them, refer to the minor version as well (such as `:1.1`) or commit `devcontainer-lock.json`.
+
 Because `devcontainer-lock.json` pins the feature version, it pins the ShellCheck version as well. Dependabot's `devcontainers` ecosystem proposes feature updates, and with them ShellCheck updates.
 
 ## Requirements
