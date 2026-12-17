@@ -1,6 +1,6 @@
 {
   "id": "shellcheck",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "ShellCheck",
   "description": "Installs ShellCheck from its GitHub release archive, verifying the archive against a sha256 digest pinned in this feature, and configures the VS Code ShellCheck extension to use it.",
   "documentationURL": "https://github.com/aetos382/devcontainer-features/tree/main/src/shellcheck",
