@@ -17,11 +17,11 @@ PR のマージと公開の実行は、チャットで可否を尋ねず、対�
 
 ## 1. 前提条件の確認
 
-- `command -v git gh curl jq` がすべて解決すること。`jq` は Windows に標準では入っていないため、欠けていたらユーザーに報告して中断する。この 4 つ以外の外部コマンドは使わない。JSON の加工は `jq` で完結させ、`sort -V` のような GNU 拡張に依存しない。
+- `command -v git gh curl jq npx` がすべて解決すること。`jq` は Windows に標準では入っていないため、欠けていたらユーザーに報告して中断する。`npx` は手順 3 で README を生成し直すのに使う。この 5 つ以外の外部コマンドは使わない。JSON の加工は `jq` で完結させ、`sort -V` のような GNU 拡張に依存しない。
 - `git status --porcelain` が空であること。
 - 現在のブランチが `main` で、`git fetch origin` の後に `origin/main` と一致していること。fetch を省略してリモート追跡参照を見ると、マージ済みの内容を未マージと誤認する。
 
-公開そのものは release ワークフロー上の `devcontainers/action` が行い、公開後の確認は curl と jq で足りるため、ローカルに devcontainer CLI と Node.js は不要。
+公開そのものは release ワークフロー上の `devcontainers/action` が行い、公開後の確認は curl と jq で足りるため、ローカルに devcontainer CLI をインストールしておく必要はない。README の生成に使う CLI は、プラグインの `generate-readmes.sh` が `npx` で取得する。
 
 ## 2. リリース対象の洗い出し
 
@@ -53,7 +53,7 @@ feature ごとに以下を取得する（feature 間は並行してよい）。
 
 `公開待ち` を落とさないこと。バージョン アップ PR をマージした後、release ワークフローの実行前や実行失敗後にこの手順を再実行すると、直前のバージョン変更コミット以降に `src/<id>` の変更が無いため、ローカル バージョンとの比較なしでは `対象外` と誤判定され、未公開のバージョンが永久に publish されなくなる。
 
-`src/<id>/README.md` はリリース時に自動生成されるため、その変更だけの場合は変更なしとして扱う。
+`src/<id>/README.md` は生成物なので、その変更だけの場合は feature の変更ではなく、変更なしとして扱う。
 
 ### 公開済みタグの取得
 
@@ -109,7 +109,7 @@ printf '%s' "$body" | jq -r '[.tags[] | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"
 確認が取れたら以下を行う。
 
 1. `release/<id>-v<新バージョン>` ブランチを作成する（複数 feature を同時に上げる場合は `release/<日付>`）。
-2. `src/<id>/devcontainer-feature.json` の `version` を書き換える。
+2. `src/<id>/devcontainer-feature.json` の `version` を書き換え、`dev-container-feature-development` プラグインの `feature-authoring` スキルにある `scripts/generate-readmes.sh` を `bash` で実行する。生成される README はメジャー バージョン（`ghcr.io/aetos382/devcontainer-features/<id>:<メジャー>`）を含むので、メジャーを上げると変わる。スクリプトが書き換えた README も同じコミットに入れる。スクリプトが失敗したら中断してユーザーに報告する。
 3. `<id>: v<新バージョン>` をメッセージとしてコミットし、push して PR を作成する。PR 本文には前回リリース以降の変更一覧と、上げた桁の根拠を書く。
 4. `gh pr checks <PR> --watch` で CI の完了を待つ。
 5. 「マージします」と告げて `gh pr merge <PR> --merge --delete-branch` を実行し、`git switch main` の後に `git pull --ff-only` でローカルの `main` を更新する。
@@ -145,9 +145,5 @@ printf '%s' "$body" | jq -r '[.tags[] | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"
 1. 公開した各 feature について、手順 2 の「公開済みタグの取得」を再実行する。
    - 新バージョンと、メジャー・マイナーの動くタグ（`1.0.0` なら `1` と `1.0`）、`latest` が揃っていることを確認する。
    - タグが取得できず、応答が 403 `DENIED` の場合はパッケージが非公開。初回リリースでは ghcr のパッケージが既定で**非公開**になるため、`https://github.com/users/aetos382/packages/container/devcontainer-features%2F<id>/settings` で public に変更するようユーザーに依頼する（API では変更できない）。変更後に再実行して確認する。
-2. ワークフローがドキュメント更新 PR（`automated-documentation-update-*`）を作成していれば、以下を行う。
-   1. `gh pr close <PR>` の後に `gh pr reopen <PR>` を実行して CI を起動する。この PR は `GITHUB_TOKEN` で作成されるため `pull_request` のワークフローが走らず、main branch の ruleset が要求する CI のチェックが報告されないままになる。人の操作による reopen で初めてワークフローが動く。
-   2. `gh pr checks <PR> --watch` で CI の完了を待つ。
-   3. 「マージします」と告げて `gh pr merge <PR> --merge --delete-branch` を実行し、ローカルの `main` を `git pull --ff-only` で更新する。
 
 最後に、公開したバージョン、PR、ワークフロー実行の URL をまとめて報告する。

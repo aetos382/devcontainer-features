@@ -42,7 +42,11 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^test/shellcheck/test\\.sh$/", "/^src/shellcheck/NOTES\\.md$/"],
+      "managerFilePatterns": [
+        "/^test/shellcheck/test\\.sh$/",
+        "/^src/shellcheck/NOTES\\.md$/",
+        "/^src/shellcheck/README\\.md$/"
+      ],
       "matchStrings": [
         "'shellcheck reports version (?<currentValue>\\d+\\.\\d+\\.\\d+)'",
         "\"version: (?<currentValue>\\d+\\.\\d+\\.\\d+)\"",
@@ -51,7 +55,15 @@
       "depNameTemplate": "koalaman/shellcheck",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$",
-      "description": "The ShellCheck version that the test of the shellcheck feature expects and that NOTES.md names. It has to change together with the archives in install.sh, or the test fails"
+      "description": "The ShellCheck version that the test of the shellcheck feature expects and that NOTES.md names. It has to change together with the archives in install.sh, or the test fails. README.md contains NOTES.md as generated, so it is updated together with it, or the readme job of ci.yml fails"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": ["\\n  DEVCONTAINER_CLI_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"\\n"],
+      "depNameTemplate": "@devcontainers/cli",
+      "datasourceTemplate": "npm",
+      "description": "The devcontainer CLI that the readme job of ci.yml generates each Feature's README.md with. A new version can change the generated files; the readme job then fails until they are generated again in the pull request"
     }
   ],
   "packageRules": [

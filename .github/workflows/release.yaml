@@ -1,4 +1,4 @@
-name: "Release dev container features & Generate Documentation"
+name: "Release dev container features"
 on:
   workflow_dispatch:
 
@@ -6,44 +6,19 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     permissions:
+      # devcontainers/action pushes a Git tag for each version it publishes.
       contents: write
-      pull-requests: write
       packages: write
     steps:
       - uses: actions/checkout@v7.0.1
 
+      # No generate-docs: each Feature's README.md is generated and committed with the change that
+      # affects it, and the readme job of ci.yml checks it. Generating it here would need a pull
+      # request opened with GITHUB_TOKEN, whose workflow runs wait for a maintainer's approval.
       - name: "Publish Features"
         uses: devcontainers/action@v1.4.4
         with:
           publish-features: "true"
           base-path-to-features: "./src"
-          generate-docs: "true"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # Requires repository setting "Allow GitHub Actions to create and approve pull requests"
-      # (Settings > Actions > General > Workflow permissions) to be enabled; otherwise gh pr create fails.
-      - name: Create PR for Documentation
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -e
-          git config --global user.email github-actions[bot]@users.noreply.github.com
-          git config --global user.name github-actions[bot]
-          git config pull.rebase false
-          branch=automated-documentation-update-$GITHUB_RUN_ID
-          git checkout -b $branch
-          message='Automated documentation update'
-          git add */**/README.md
-          if git diff --cached --quiet; then
-              echo "No documentation updates."
-          else
-              # Do not add "[skip ci]" here: the main branch ruleset requires the CI
-              # workflows to pass, and a skipped run never satisfies that requirement.
-              # This alone is not enough, though: events triggered by GITHUB_TOKEN do not
-              # start workflow runs, so a user has to reopen the PR created below before
-              # the checks are reported. See .claude/skills/release/SKILL.md.
-              git commit -m "$message"
-              git push origin "$branch"
-              gh pr create --title "$message" --body "$message"
-          fi
