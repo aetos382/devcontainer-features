@@ -175,9 +175,9 @@ if ! gpg --batch --quiet --import "${TMP_DIR}/claude-code.asc"; then
   exit 1
 fi
 
-# The failure paths below are not covered by the feature tests and cannot be: the harness treats a
-# failed build as a failed test, so a case that must fail cannot be expressed. Run the manual
-# procedure in test/claude-code/negative-tests.md whenever this block changes.
+# The failure paths below cannot be covered by the scenarios: the harness treats a failed build as a
+# failed test. The negative tests in test/claude-code/negative/ cover them: tampered_manifest.sh,
+# signed_by_another_key.sh, expired_key.sh, and two_signatures.sh.
 #
 # GOODSIG is required, not just VALIDSIG: gpg emits exactly one of GOODSIG / BADSIG / EXPSIG /
 # EXPKEYSIG / REVKEYSIG / ERRSIG per signature, and a revoked or expired key still produces a

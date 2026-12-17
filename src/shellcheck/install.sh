@@ -9,7 +9,8 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-# The unsupported-architecture exit is covered by negative-tests.md.
+# The unsupported-architecture exit is covered by
+# test/shellcheck/negative/unsupported_architecture.sh.
 case "$(uname -m)" in
   x86_64 | amd64)
     ARCH='x86_64'
@@ -110,7 +111,8 @@ if command -v 'curl' >/dev/null 2>&1 && [ ! -e '/etc/ssl/certs/ca-certificates.c
   fi
 fi
 
-# The exit for missing dependencies without apt-get is covered by negative-tests.md.
+# The exit for missing dependencies without apt-get is covered by
+# test/shellcheck/negative/no_apt_get.sh.
 if [ -n "${MISSING_PACKAGES}" ]; then
   if ! command -v 'apt-get' >/dev/null 2>&1; then
     echo "${FEATURE_ID}: the following are required but missing, and apt-get is unavailable to install them:${MISSING_PACKAGES}" >&2
@@ -133,7 +135,8 @@ trap 'exit 143' TERM
 
 URL="https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/${ARCHIVE_NAME}"
 
-# Download and digest failures are covered by negative-tests.md.
+# Download and digest failures are covered by failed_download.sh and tampered_archive.sh in
+# test/shellcheck/negative/.
 if ! curl -fsSL --retry 3 -o "${TMP_DIR}/${ARCHIVE_NAME}" "${URL}"; then
   echo "${FEATURE_ID}: failed to download ${URL} (see curl's message above)." >&2
   exit 1
