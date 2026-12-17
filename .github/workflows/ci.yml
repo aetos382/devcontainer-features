@@ -18,6 +18,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # The devcontainer CLI that generates each Feature's `README.md`. The `readme` job below and the
+  # plugin's `generate-readmes.sh`, which generates them before a change is committed, both read
+  # this line, so that the two produce the same files. Keep it on one line in this form.
+  DEVCONTAINER_CLI_VERSION: "0.93.0"
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -55,6 +61,39 @@ jobs:
           fi
           printf 'Checking %s\n' "${files[@]}"
           shellcheck -- "${files[@]}"
+
+  # Each Feature's `README.md` is generated from its `devcontainer-feature.json` and `NOTES.md`, and
+  # committed with the change that affects it. This job generates them again and fails when a
+  # committed one differs, so that `main` never holds a stale README and the release publishes the
+  # current one.
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      # Existing READMEs are removed first, so that a Feature the CLI skips (it only logs an error
+      # for a `devcontainer-feature.json` it cannot parse) shows up as a deleted file instead of
+      # keeping its old README. `git add --intent-to-add` makes a README that was never committed
+      # show up in `git diff` too. `--project-folder` is the folder that holds the Feature
+      # directories, despite the CLI's help text: given the repository root, it generates nothing.
+      - name: "Check that each README.md is generated"
+        run: |
+          set -euo pipefail
+          if ! compgen -G 'src/*/devcontainer-feature.json' >/dev/null; then
+            echo 'No Features yet.'
+            exit 0
+          fi
+          rm -f -- src/*/README.md
+          npx --yes "@devcontainers/cli@${DEVCONTAINER_CLI_VERSION}" features generate-docs \
+            --project-folder src \
+            --namespace "${GITHUB_REPOSITORY,,}" \
+            --github-owner "${GITHUB_REPOSITORY_OWNER}" \
+            --github-repo "${GITHUB_REPOSITORY#*/}"
+          git add --intent-to-add -- src
+          if ! git diff --exit-code -- 'src/*/README.md'; then
+            echo "::error::A README.md differs from what devcontainer CLI ${DEVCONTAINER_CLI_VERSION} generates (diff above). Run the dev-container-feature-development plugin's generate-readmes.sh and commit the result." >&2
+            exit 1
+          fi
 
   # Lists what the test job tests: every Feature under src/, and _global when
   # test/_global/scenarios.json exists. A Feature added to src/ is tested with no change here.
@@ -107,6 +146,7 @@ jobs:
     needs:
       - validate
       - shellcheck
+      - readme
       - features
       - test
     steps:
