@@ -28,7 +28,7 @@ Installs ShellCheck from its GitHub release archive, verifying the archive again
 
 ## Versioning
 
-This feature has no `version` option. Each release of the feature installs exactly one ShellCheck version, currently **0.11.0**, so that only one set of digests has to be maintained. A new ShellCheck release is picked up by releasing a new version of this feature: Renovate proposes the new version together with its digests in this repository.
+This feature has no `version` option. Each release of the feature installs exactly one ShellCheck version, currently **0.12.0**, so that only one set of digests has to be maintained. A new ShellCheck release is picked up by releasing a new version of this feature: Renovate proposes the new version together with its digests in this repository.
 
 Because `devcontainer-lock.json` pins the feature version, it pins the ShellCheck version as well. Dependabot's `devcontainers` ecosystem proposes feature updates, and with them ShellCheck updates.
 
@@ -43,7 +43,7 @@ Because `devcontainer-lock.json` pins the feature version, it pins the ShellChec
 ## Limitations
 
 - Tested on Ubuntu 26.04, Ubuntu 24.04, Debian 13, and Debian 12. Other distributions are not tested.
-- Linux only. Tested on `x86_64`. Upstream's `aarch64`, `riscv64`, and 32-bit ARM (`armv6hf`, used for `armv6l` and `armv7l`) builds are installed the same way but are not tested.
+- Linux only. Tested on `x86_64` and `aarch64`. Upstream's `riscv64` and 32-bit ARM (`armv6hf`, used for `armv6l` and `armv7l`) builds are installed the same way but are not tested.
 
 
 ---
