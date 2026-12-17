@@ -91,7 +91,7 @@ jobs:
             --namespace "${GITHUB_REPOSITORY,,}" \
             --github-owner "${GITHUB_REPOSITORY_OWNER}" \
             --github-repo "${GITHUB_REPOSITORY#*/}"
-          git add --intent-to-add -- src
+          git add --intent-to-add --ignore-removal -- src
           if ! git diff --exit-code -- 'src/*/README.md'; then
             echo "::error::A README.md differs from what devcontainer CLI ${DEVCONTAINER_CLI_VERSION} generates (diff above). Run the dev-container-feature-development plugin's generate-readmes.sh and commit the result." >&2
             exit 1
