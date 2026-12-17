@@ -64,18 +64,20 @@ jobs:
 
   # Each Feature's `README.md` is generated from its `devcontainer-feature.json` and `NOTES.md`, and
   # committed with the change that affects it. This job generates them again and fails when a
-  # committed one differs, so that `main` never holds a stale README and the release publishes the
-  # current one.
+  # committed one differs, so that a stale README is caught in the pull request, before a release
+  # publishes it.
   readme:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
 
-      # Existing READMEs are removed first, so that a Feature the CLI skips (it only logs an error
-      # for a `devcontainer-feature.json` it cannot parse) shows up as a deleted file instead of
-      # keeping its old README. `git add --intent-to-add` makes a README that was never committed
-      # show up in `git diff` too. `--project-folder` is the folder that holds the Feature
-      # directories, despite the CLI's help text: given the repository root, it generates nothing.
+      # Existing READMEs are removed first, so that when the CLI skips a Feature (it only logs an
+      # error for a `devcontainer-feature.json` in which it finds no `id`), its committed README
+      # shows up as a deleted file. A skipped Feature without a committed README does not show up
+      # here; the `validate` job fails on it. `git add --intent-to-add` makes a generated README
+      # that was never committed show up in `git diff` too. `--project-folder` is the folder that
+      # holds the Feature directories, despite the CLI's help text: given the repository root, it
+      # generates nothing.
       - name: "Check that each README.md is generated"
         run: |
           set -euo pipefail
