@@ -1,13 +1,4 @@
-# Do not edit or remove the next line. The dev-container-feature-development plugin
-# recognizes the workflow it manages by that line, whatever the name of this file.
-# dev-container-feature-development: ci
-#
-# This workflow belongs to the dev-container-feature-development plugin: its `init-repository` skill
-# replaces the whole file with its template. Put jobs of your own in another workflow.
 name: "CI"
-# No `paths` or `branches` filter on `pull_request`: when branch rules require the aggregate job
-# `ci-passed` further below, a run that is skipped never reports it, and the pull request stays
-# blocked.
 on:
   push:
     branches:
@@ -18,161 +9,30 @@ on:
 permissions:
   contents: read
 
-env:
-  # The devcontainer CLI that runs the tests and generates each Feature's `README.md`. It is pinned so
-  # that a new release of it cannot fail unrelated pull requests. The plugin's `generate-readmes.sh`,
-  # which generates the READMEs before a change is committed, reads this line too, so that it
-  # produces the same files as the `readme` job below. Keep it on one line in this form.
-  DEVCONTAINER_CLI_VERSION: "0.93.0"
-
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-
-      - name: "Validate devcontainer-feature.json files"
-        if: hashFiles('src/*/devcontainer-feature.json') != ''
-        uses: devcontainers/action@v1.4.4
-        with:
-          validate-only: "true"
-          base-path-to-features: "./src"
-
-  shellcheck:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-
-      # ShellCheck is preinstalled on the GitHub-hosted Ubuntu runners. Scripts are collected from `git`
-      # so that adding one needs no change here; a script without the `.sh` extension is out of scope.
-      # The file list is printed because ShellCheck says nothing on success.
-      - name: "Run ShellCheck"
-        run: |
-          set -euo pipefail
-          mapfile -d '' -t files < <(git ls-files -z '*.sh')
-          if [ "${#files[@]}" -eq 0 ]; then
-            # An empty selection is expected only before the first Feature is added. Once `src/` has a
-            # Feature, it means the pathspec is broken.
-            if compgen -G 'src/*/devcontainer-feature.json' >/dev/null; then
-              echo '::error::No shell script matched the pathspec. The file selection is broken.' >&2
-              exit 1
-            fi
-            echo 'No shell scripts yet.'
-            exit 0
-          fi
-          printf 'Checking %s\n' "${files[@]}"
-          shellcheck -- "${files[@]}"
-
-  # Each Feature's `README.md` is generated from its `devcontainer-feature.json` and `NOTES.md`, and
-  # committed with the change that affects it. This job generates them again and fails when a
-  # committed one differs, so that a stale README is caught in the pull request, before a release
-  # publishes it.
-  readme:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-
-      # Existing READMEs are removed first, so that when the CLI skips a Feature (it only logs an
-      # error for a `devcontainer-feature.json` in which it finds no `id`), its committed README
-      # shows up as a deleted file. A skipped Feature without a committed README does not show up
-      # here; the `validate` job fails on it. `git add --intent-to-add` makes a generated README
-      # that was never committed show up in `git diff` too. `--project-folder` is the folder that
-      # holds the Feature directories, despite the CLI's help text: given the repository root, it
-      # generates nothing.
-      - name: "Check that each README.md is generated"
-        run: |
-          set -euo pipefail
-          if ! compgen -G 'src/*/devcontainer-feature.json' >/dev/null; then
-            echo 'No Features yet.'
-            exit 0
-          fi
-          rm -f -- src/*/README.md
-          npx --yes "@devcontainers/cli@${DEVCONTAINER_CLI_VERSION}" features generate-docs \
-            --project-folder src \
-            --namespace "${GITHUB_REPOSITORY,,}" \
-            --github-owner "${GITHUB_REPOSITORY_OWNER}" \
-            --github-repo "${GITHUB_REPOSITORY#*/}"
-          git add --intent-to-add --ignore-removal -- src
-          if ! git diff --exit-code -- 'src/*/README.md'; then
-            echo "::error::A README.md differs from what devcontainer CLI ${DEVCONTAINER_CLI_VERSION} generates (diff above). Run the dev-container-feature-development plugin's generate-readmes.sh and commit the result." >&2
-            exit 1
-          fi
-
-  # Lists what the `test` job tests: every Feature under `src/`, and `_global` when
-  # `test/_global/scenarios.json` exists. A Feature added to `src/` is tested with no change here.
   features:
-    runs-on: ubuntu-latest
-    outputs:
-      targets: ${{ steps.list.outputs.targets }}
-      # Passed on as an output because `env` is not available in the `with` of the `test` job.
-      devcontainer-cli-version: ${{ steps.list.outputs.devcontainer-cli-version }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-
-      - name: "List the Features to test"
-        id: list
-        run: |
-          set -euo pipefail
-          targets=()
-          for json in src/*/devcontainer-feature.json; do
-            [ -e "${json}" ] || continue
-            id="${json#src/}"
-            targets+=("${id%/devcontainer-feature.json}")
-          done
-          if [ -e test/_global/scenarios.json ]; then
-            targets+=(_global)
-          fi
-          # ShellCheck does not see that `$ARGS` belongs to `jq`, where it is meant to stay unexpanded.
-          # shellcheck disable=SC2016
-          json="$(jq -nc '$ARGS.positional' --args ${targets[@]+"${targets[@]}"})"
-          echo "targets=${json}" >> "${GITHUB_OUTPUT}"
-          echo "devcontainer-cli-version=${DEVCONTAINER_CLI_VERSION}" >> "${GITHUB_OUTPUT}"
-          echo "Targets: ${json}"
-
-  # Tests each Feature with `test-feature.yaml`, on the architectures in `test/<id>/architectures.json`.
-  # The jobs that each call generates do not count toward the limit of 256 jobs of this matrix.
-  test:
-    needs: features
-    # A matrix with no values fails the run, so the job is skipped until the first Feature is added.
-    if: needs.features.outputs.targets != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        feature: ${{ fromJSON(needs.features.outputs.targets) }}
-    uses: ./.github/workflows/test-feature.yaml
+    uses: aetos382/actions/.github/workflows/dev-container-features.yaml@feat/dev-container-features
     with:
-      feature: ${{ matrix.feature }}
-      devcontainer-cli-version: ${{ needs.features.outputs.devcontainer-cli-version }}
+      devcontainer-cli-version: "0.93.0"
+      base-images: |
+        debian:12@sha256:2c037a04925515fdd6ea85ea14a682d0e79931f5e9f5d07b6dbfc6ba12f9e858
+        debian:13@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c2d5
+        ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55
+        ubuntu:26.04@sha256:f144425ff09be612d6d9ad965196e9cdc23dae1f42110a8a11a3e9a8198759f7
+        mcr.microsoft.com/devcontainers/base:3-ubuntu24.04@sha256:21e9e3275736cb3bc33a2904b279a2ab292c51fedd53c2963463627d4586c3e6
+        mcr.microsoft.com/devcontainers/base:3-ubuntu26.04@sha256:91eff046d5c12318fc98e59258982b87ba896c467427ed8b5dab5a02107a5db7
+      runners: |
+        amd64: ubuntu-24.04
+        arm64: ubuntu-24.04-arm
 
-  # Aggregates every other job of this workflow into a single check, so that branch rules can require
-  # this one check and need no change when a Feature is added. Branch rules refer to the check by its
-  # name, which is the job ID.
   ci-passed:
     runs-on: ubuntu-latest
     if: always()
     needs:
-      - validate
-      - shellcheck
-      - readme
       - features
-      - test
+    permissions:
+      contents: read
     steps:
-      # `if: always()` runs this job whatever the others ended with, so it must itself reject every
-      # result other than `success`: `failure`, `cancelled`, and `skipped` alike. The one exception is
-      # the `test` job while there is no Feature to test.
-      - name: "Check the results of all jobs"
-        env:
-          NEEDS: ${{ toJSON(needs) }}
-        run: |
-          set -euo pipefail
-          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "${NEEDS}"
-          failed="$(jq -r '
-            (.features.result == "success" and .features.outputs.targets == "[]") as $none
-            | to_entries[]
-            | select(.value.result != "success")
-            | select((.key == "test" and .value.result == "skipped" and $none) | not)
-            | "::error::\(.key) ended with \(.value.result)."' <<< "${NEEDS}")"
-          if [ -n "${failed}" ]; then
-            printf '%s\n' "${failed}"
-            exit 1
-          fi
+      - uses: aetos382/actions/ci-passed@v1.0.0
+        with:
+          needs: ${{ toJSON(needs) }}

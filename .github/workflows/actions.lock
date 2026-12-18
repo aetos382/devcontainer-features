@@ -4,16 +4,13 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/ci.yml':
-        - 'actions/checkout@v7.0.1'
-        - 'devcontainers/action@v1.4.4'
+        - 'aetos382/actions@v1.0.0'
     '.github/workflows/release.yaml':
         - 'actions/checkout@v7.0.1'
         - 'devcontainers/action@v1.4.4'
     '.github/workflows/repository-checks.yaml':
         - 'actions/checkout@v7.0.1'
         - 'aetos382/actions@v1.0.0'
-    '.github/workflows/test-feature.yaml':
-        - 'actions/checkout@v7.0.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
