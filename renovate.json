@@ -14,12 +14,12 @@
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.github/workflows/test-feature\\.yaml$/"],
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
       "matchStrings": [
-        "- (?<depName>[a-z0-9./-]+):(?<currentValue>[a-zA-Z0-9.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+        "\\n {8}(?<depName>[a-z0-9./-]+):(?<currentValue>[a-zA-Z0-9.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker",
-      "description": "Base images in the baseImage matrix of the reusable test workflow (test-feature.yaml). Only entries that already carry a digest are matched, so add a new image with its digest"
+      "description": "Base images in base-images of ci.yml, one per line. Only entries that already carry a digest are matched, so add a new image with its digest"
     },
     {
       "customType": "regex",
@@ -69,7 +69,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
-      "matchStrings": ["\\n  DEVCONTAINER_CLI_VERSION: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"\\n"],
+      "matchStrings": ["\\n      devcontainer-cli-version: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"\\n"],
       "depNameTemplate": "@devcontainers/cli",
       "datasourceTemplate": "npm",
       "description": "The devcontainer CLI that ci.yml runs the tests and generates each Feature's README.md with. A new version can change the generated files; the readme job then fails until they are generated again in the pull request"
@@ -89,7 +89,7 @@
       "matchUpdateTypes": ["digest"],
       "groupName": "test base images",
       "schedule": ["* 0-5 1 * *"],
-      "description": "Refresh the digests of all test base images in one pull request a month. They must move together, because the images of the scenarios and the negative tests have to be written exactly as they are in the baseImage matrix"
+      "description": "Refresh the digests of all test base images in one pull request a month. They must move together, because the images of the scenarios and the negative tests have to be written exactly as they are in base-images of ci.yml"
     },
     {
       "matchManagers": ["custom.regex"],

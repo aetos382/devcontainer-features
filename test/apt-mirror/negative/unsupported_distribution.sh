@@ -3,7 +3,7 @@
 #
 # install.sh exits with status 1, names the distributions it supports, and leaves the apt sources
 # untouched. Covers the distribution check in src/apt-mirror/install.sh. The distribution is faked by
-# editing /etc/os-release, so that the case needs no image outside the baseImage matrix.
+# editing /etc/os-release, so that the case needs no image outside base-images of ci.yml.
 set -euo pipefail
 
 fail() {
