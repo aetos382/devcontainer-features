@@ -2,10 +2,10 @@
 # Negative test: another release, correctly signed, served at the URL of the requested version.
 #
 # The signature and the checksum verify, and install.sh exits with status 1 because the binary reports
-# another version, and does not install claude. Covers the check of the installed binary's version in
-# src/claude-code/install.sh: the version appears only in the URL, so nothing else notices this. The
-# binary is a script that prints a version. A throwaway key stands in for the signing key, so its
-# fingerprint replaces the pinned one in the copy of install.sh that the case runs.
+# another version, and does not install claude. Covers the check of the version that the downloaded
+# binary reports in src/claude-code/install.sh: the version appears only in the URL, so nothing else
+# notices this. The binary is a script that prints a version. A throwaway key stands in for the
+# signing key, so its fingerprint replaces the pinned one in the copy of install.sh that the case runs.
 set -euo pipefail
 
 fail() {

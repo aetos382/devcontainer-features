@@ -200,7 +200,8 @@ done
 # this feature with another value, on a base image configured by other means, on Ubuntu for arm64
 # (ports.ubuntu.com), or with one-line sources. Not an error, since the image may be set up that
 # way on purpose, but the requested value is not in effect, so it must not pass silently. Covered by
-# no_default_source.sh and second_run_another_mirror.sh in test/apt-mirror/negative/.
+# no_default_source.sh, one_line_sources.sh, and second_run_another_mirror.sh in
+# test/apt-mirror/negative/.
 # $1: option name, $2: its value, $3: the default it looked for
 warn_not_in_effect() {
   echo "${FEATURE_ID}: no apt source for ${3} found in /etc/apt/sources.list.d/*.sources; '${1}' (${2}) is NOT in effect." >&2
@@ -219,9 +220,9 @@ fi
 
 # Verifies the mirror actually works now, rather than leaving that discovery to whichever later
 # feature happens to run apt-get first with a much less obvious error. Error-Mode=any is needed
-# because apt-get update's default mode reports a failed fetch as a warning and still exits 0, even
-# when there is no cached index to fall back on. Covered by
-# test/apt-mirror/negative/unreachable_mirror.sh.
+# because, by default, apt-get update reports a fetch that fails for a transient reason, such as a
+# host that does not resolve, as a warning and still exits 0, even when there is no cached index to
+# fall back on. Covered by test/apt-mirror/negative/unreachable_mirror.sh.
 if ! apt-get -o 'APT::Update::Error-Mode=any' update -y; then
   echo "${FEATURE_ID}: apt-get update failed after rewriting apt sources (mirror='${MIRROR}', security_mirror='${SECURITY_MIRROR}'). Check that each is reachable and mirrors this distribution/release." >&2
   exit 1

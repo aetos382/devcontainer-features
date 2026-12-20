@@ -191,8 +191,9 @@ fi
 # EXPKEYSIG / REVKEYSIG / ERRSIG per signature, and a revoked or expired key still produces a
 # VALIDSIG line. Covered by expired_key.sh.
 #
-# Matching VALIDSIG's last field (the primary key fingerprint) keeps working if Anthropic starts
-# signing with a subkey. Covered by signed_by_another_key.sh.
+# Matching VALIDSIG's last field against the pinned fingerprint rejects a good signature from any
+# other key; covered by signed_by_another_key.sh. The last field is the primary key fingerprint, so
+# the match keeps working if Anthropic starts signing with a subkey, which is not tested.
 #
 # Exactly one signature is required because the GOODSIG and VALIDSIG checks are not tied to each
 # other: a .sig carrying an expired-key signature from the pinned key (VALIDSIG with the pinned
