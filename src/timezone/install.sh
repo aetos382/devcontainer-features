@@ -7,6 +7,10 @@ FEATURE_ID='timezone'
 TIMEZONE="${TIMEZONE:-Etc/UTC}"
 ZONEINFO="/usr/share/zoneinfo/${TIMEZONE}"
 
+# The failure paths of this script cannot be covered by the scenarios, because the harness treats a
+# failed build as a failed test. The negative tests in test/timezone/negative/ cover the ones whose
+# comment names a test.
+
 if [ "$(id -u)" -ne 0 ]; then
   echo "${FEATURE_ID}: install.sh must be run as root." >&2
   exit 1
@@ -14,7 +18,9 @@ fi
 
 # Rejects anything that isn't a TZif regular file inside /usr/share/zoneinfo, so a directory
 # (e.g. "Asia"), a non-zoneinfo file (e.g. "zone.tab"), or a value that traverses outside
-# the zoneinfo tree (e.g. "../../../etc/passwd") can't end up behind /etc/localtime.
+# the zoneinfo tree (e.g. "../../../etc/passwd") can't end up behind /etc/localtime. Each of the
+# three is covered by directory.sh, not_a_zone_file.sh, and path_traversal.sh in
+# test/timezone/negative/.
 is_valid_zoneinfo() {
   resolved="$(readlink -f "${ZONEINFO}" 2>/dev/null)" || return 1
   case "${resolved}" in
@@ -38,6 +44,7 @@ if ! is_valid_zoneinfo; then
   rm -rf /var/lib/apt/lists/*
 fi
 
+# Covered by test/timezone/negative/unknown_zone.sh.
 if ! is_valid_zoneinfo; then
   echo "${FEATURE_ID}: timezone '${TIMEZONE}' is not a valid zoneinfo entry." >&2
   exit 1

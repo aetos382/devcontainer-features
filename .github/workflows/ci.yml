@@ -2,10 +2,10 @@
 # recognizes the workflow it manages by that line, whatever the name of this file.
 # dev-container-feature-development: ci
 #
-# This workflow belongs to the dev-container-feature-development plugin: its init-repository skill
+# This workflow belongs to the dev-container-feature-development plugin: its `init-repository` skill
 # replaces the whole file with its template. Put jobs of your own in another workflow.
 name: "CI"
-# No paths or branches filter on pull_request: when branch rules require the aggregate job
+# No `paths` or `branches` filter on `pull_request`: when branch rules require the aggregate job
 # `ci-passed` further below, a run that is skipped never reports it, and the pull request stays
 # blocked.
 on:
@@ -19,9 +19,10 @@ permissions:
   contents: read
 
 env:
-  # The devcontainer CLI that generates each Feature's `README.md`. The `readme` job below and the
-  # plugin's `generate-readmes.sh`, which generates them before a change is committed, both read
-  # this line, so that the two produce the same files. Keep it on one line in this form.
+  # The devcontainer CLI that runs the tests and generates each Feature's `README.md`. It is pinned so
+  # that a new release of it cannot fail unrelated pull requests. The plugin's `generate-readmes.sh`,
+  # which generates the READMEs before a change is committed, reads this line too, so that it
+  # produces the same files as the `readme` job below. Keep it on one line in this form.
   DEVCONTAINER_CLI_VERSION: "0.93.0"
 
 jobs:
@@ -42,15 +43,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
 
-      # ShellCheck is preinstalled on the GitHub-hosted Ubuntu runners. Scripts are collected from git
-      # so that adding one needs no change here; a script without the .sh extension is out of scope.
+      # ShellCheck is preinstalled on the GitHub-hosted Ubuntu runners. Scripts are collected from `git`
+      # so that adding one needs no change here; a script without the `.sh` extension is out of scope.
       # The file list is printed because ShellCheck says nothing on success.
       - name: "Run ShellCheck"
         run: |
           set -euo pipefail
           mapfile -d '' -t files < <(git ls-files -z '*.sh')
           if [ "${#files[@]}" -eq 0 ]; then
-            # An empty selection is expected only before the first Feature is added. Once src/ has a
+            # An empty selection is expected only before the first Feature is added. Once `src/` has a
             # Feature, it means the pathspec is broken.
             if compgen -G 'src/*/devcontainer-feature.json' >/dev/null; then
               echo '::error::No shell script matched the pathspec. The file selection is broken.' >&2
@@ -97,12 +98,14 @@ jobs:
             exit 1
           fi
 
-  # Lists what the test job tests: every Feature under src/, and _global when
-  # test/_global/scenarios.json exists. A Feature added to src/ is tested with no change here.
+  # Lists what the `test` job tests: every Feature under `src/`, and `_global` when
+  # `test/_global/scenarios.json` exists. A Feature added to `src/` is tested with no change here.
   features:
     runs-on: ubuntu-latest
     outputs:
       targets: ${{ steps.list.outputs.targets }}
+      # Passed on as an output because `env` is not available in the `with` of the `test` job.
+      devcontainer-cli-version: ${{ steps.list.outputs.devcontainer-cli-version }}
     steps:
       - uses: actions/checkout@v7.0.1
 
@@ -119,13 +122,14 @@ jobs:
           if [ -e test/_global/scenarios.json ]; then
             targets+=(_global)
           fi
-          # ShellCheck does not see that $ARGS belongs to jq, where it is meant to stay unexpanded.
+          # ShellCheck does not see that `$ARGS` belongs to `jq`, where it is meant to stay unexpanded.
           # shellcheck disable=SC2016
           json="$(jq -nc '$ARGS.positional' --args ${targets[@]+"${targets[@]}"})"
           echo "targets=${json}" >> "${GITHUB_OUTPUT}"
+          echo "devcontainer-cli-version=${DEVCONTAINER_CLI_VERSION}" >> "${GITHUB_OUTPUT}"
           echo "Targets: ${json}"
 
-  # Tests each Feature with test-feature.yaml, on the architectures in test/<id>/architectures.json.
+  # Tests each Feature with `test-feature.yaml`, on the architectures in `test/<id>/architectures.json`.
   # The jobs that each call generates do not count toward the limit of 256 jobs of this matrix.
   test:
     needs: features
@@ -138,6 +142,7 @@ jobs:
     uses: ./.github/workflows/test-feature.yaml
     with:
       feature: ${{ matrix.feature }}
+      devcontainer-cli-version: ${{ needs.features.outputs.devcontainer-cli-version }}
 
   # Aggregates every other job of this workflow into a single check, so that branch rules can require
   # this one check and need no change when a Feature is added. Branch rules refer to the check by its
@@ -153,8 +158,8 @@ jobs:
       - test
     steps:
       # `if: always()` runs this job whatever the others ended with, so it must itself reject every
-      # result other than "success": failure, cancelled, and skipped alike. The one exception is the
-      # test job while there is no Feature to test.
+      # result other than `success`: `failure`, `cancelled`, and `skipped` alike. The one exception is
+      # the `test` job while there is no Feature to test.
       - name: "Check the results of all jobs"
         env:
           NEEDS: ${{ toJSON(needs) }}

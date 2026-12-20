@@ -5,7 +5,7 @@
 # On a ports architecture, the feature has nothing it recognizes to rewrite, and NOTES.md promises
 # that it leaves the sources alone with a warning. These checks cover the "leaves alone" half only:
 # a scenario sees the container after the build, not the build output, so removing the warning
-# would not fail them. The warning text is checked by Case E of negative-tests.md instead.
+# would not fail them. The warning text is checked by negative/no_default_source.sh instead.
 
 # Whether Ubuntu takes its packages from ports.ubuntu.com here. That is decided by the dpkg
 # architecture -- every one but amd64 and i386 uses ports -- not by uname -m, which names arm64 as

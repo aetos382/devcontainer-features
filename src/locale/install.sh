@@ -15,6 +15,10 @@ case "${LOCALE}" in
   *) LOCALE_UTF8="${LOCALE}.UTF-8" ;;
 esac
 
+# The failure paths of this script cannot be covered by the scenarios, because the harness treats a
+# failed build as a failed test. The negative tests in test/locale/negative/ cover the ones whose
+# comment names a test.
+
 if [ "$(id -u)" -ne 0 ]; then
   echo "${FEATURE_ID}: install.sh must be run as root." >&2
   exit 1
@@ -37,7 +41,7 @@ fi
 # Rejected explicitly, rather than left to fail the lookup below: /usr/share/i18n/SUPPORTED lists
 # some locales' UTF-8 form under the plain name (e.g. "ja_JP.UTF-8"), so a value that already
 # includes the suffix could otherwise coincidentally match a real SUPPORTED entry instead of being
-# caught as user error.
+# caught as user error. Covered by test/locale/negative/utf8_suffix.sh.
 case "${LOCALE}" in
   *[Uu][Tt][Ff]?8*)
     echo "${FEATURE_ID}: '${LOCALE}' must not include the '.UTF-8' suffix; it is appended automatically." >&2
@@ -50,7 +54,8 @@ esac
 # unprefixed, easy-to-miss error. Most locales are listed there with the codeset spelled out in the
 # name (e.g. "ja_JP.UTF-8 UTF-8", alongside "ja_JP.EUC-JP EUC-JP"), but locales with only ever one
 # encoding are listed under the plain name instead (e.g. "aa_ER UTF-8", with no "aa_ER.UTF-8" line
-# anywhere in the file), so both forms have to be checked.
+# anywhere in the file), so both forms have to be checked. Covered by
+# test/locale/negative/unknown_locale.sh.
 if ! grep -qFx "${LOCALE_UTF8} UTF-8" '/usr/share/i18n/SUPPORTED' \
     && ! grep -qFx "${LOCALE} UTF-8" '/usr/share/i18n/SUPPORTED'; then
   echo "${FEATURE_ID}: '${LOCALE}' is not a supported UTF-8 locale (checked /usr/share/i18n/SUPPORTED for '${LOCALE_UTF8} UTF-8' and '${LOCALE} UTF-8')." >&2
