@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Negative test: an expired signature from the pinned key next to a valid one from another key.
+# Negative test: a signature from the pinned key, which has since expired, next to a valid one from
+# another key.
 #
 # install.sh exits with status 1 and does not install claude. Covers the requirement of exactly one
 # signature in src/claude-code/install.sh: the signature of the pinned key supplies a VALIDSIG with the

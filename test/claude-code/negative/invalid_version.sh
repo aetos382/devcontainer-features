@@ -2,8 +2,8 @@
 # Negative test: a malformed version.
 #
 # install.sh exits with status 1 before it downloads anything of the release, and does not install
-# claude. Covers the version check in src/claude-code/install.sh. Every download would fail here, with a
-# message of its own.
+# claude. Covers the check of the version's format in src/claude-code/install.sh. Every download would
+# fail here, with a message of its own.
 set -euo pipefail
 
 fail() {

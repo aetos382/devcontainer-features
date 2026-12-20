@@ -19,6 +19,10 @@ SIGNING_KEY_FINGERPRINT='31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE'
 CC_VERSION="${VERSION:-latest}"
 PERSISTENCE="${PERSISTENCE:-true}"
 
+# The failure paths of this script cannot be covered by the scenarios, because the harness treats a
+# failed build as a failed test. The negative tests in test/claude-code/negative/ cover the ones whose
+# comment names a test.
+
 if [ "$(id -u)" -ne 0 ]; then
   echo "${FEATURE_ID}: install.sh must be run as root." >&2
   exit 1
@@ -101,7 +105,8 @@ case "${CC_VERSION}" in
   latest | stable)
     # The channel pointers are plain-text documents holding nothing but a version number. The fetch
     # is kept separate from the trimming below because POSIX sh has no pipefail: piped together, an
-    # unreachable endpoint would be indistinguishable from a response carrying no version.
+    # unreachable endpoint would be indistinguishable from a response carrying no version. Covered by
+    # test/claude-code/negative/unresolvable_channel.sh.
     if ! CHANNEL_RESPONSE="$(curl -fsSL --retry 3 "${DOWNLOAD_BASE_URL}/${CC_VERSION}")"; then
       echo "${FEATURE_ID}: could not resolve the '${CC_VERSION}' channel from ${DOWNLOAD_BASE_URL}/${CC_VERSION} (see curl's message above)." >&2
       echo "${FEATURE_ID}: setting the 'version' option to an exact version skips this endpoint entirely." >&2
@@ -119,7 +124,8 @@ esac
 # Catches an HTML error page here rather than at the manifest URL, where it would surface as a 404
 # and send the reader after a version that was never the problem. Anchored at both ends so that
 # nothing unexpected reaches the URLs and the shell patterns built from this below; the optional
-# suffix matches what the official installer accepts, for prerelease builds.
+# suffix matches what the official installer accepts, for prerelease builds. Covered by
+# test/claude-code/negative/invalid_version.sh.
 if ! printf '%s\n' "${RESOLVED_VERSION}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[^[:space:]]+)?$'; then
   echo "${FEATURE_ID}: '${RESOLVED_VERSION}' does not look like a Claude Code version." >&2
   echo "${FEATURE_ID}: if the 'version' option named a channel, downloads.claude.ai may be unreachable or unavailable in this region (https://www.anthropic.com/supported-countries)." >&2
@@ -146,6 +152,7 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+# Covered by test/claude-code/negative/missing_release.sh.
 if ! curl -fsSL --retry 3 -o "${TMP_DIR}/manifest.json" "${RELEASE_URL}/manifest.json"; then
   echo "${FEATURE_ID}: failed to download the release manifest from ${RELEASE_URL}/manifest.json (see curl's message above)." >&2
   echo "${FEATURE_ID}: if that was a 404, version '${RESOLVED_VERSION}' does not exist." >&2
@@ -153,13 +160,15 @@ if ! curl -fsSL --retry 3 -o "${TMP_DIR}/manifest.json" "${RELEASE_URL}/manifest
 fi
 
 # Releases before 2.1.89 publish manifest.json without a detached signature. Installing one would
-# mean dropping the signature check entirely, so this feature refuses instead.
+# mean dropping the signature check entirely, so this feature refuses instead. Covered by
+# test/claude-code/negative/unsigned_release.sh.
 if ! curl -fsSL --retry 3 -o "${TMP_DIR}/manifest.json.sig" "${RELEASE_URL}/manifest.json.sig"; then
   echo "${FEATURE_ID}: failed to download the manifest signature from ${RELEASE_URL}/manifest.json.sig (see curl's message above)." >&2
   echo "${FEATURE_ID}: if that was a 404, version '${RESOLVED_VERSION}' predates 2.1.89 and is unsigned; this feature requires a signed manifest." >&2
   exit 1
 fi
 
+# Covered by test/claude-code/negative/missing_signing_key.sh.
 if ! curl -fsSL --retry 3 -o "${TMP_DIR}/claude-code.asc" "${KEY_URL}"; then
   echo "${FEATURE_ID}: failed to download Anthropic's release signing key from ${KEY_URL} (see curl's message above)." >&2
   exit 1
@@ -175,18 +184,20 @@ if ! gpg --batch --quiet --import "${TMP_DIR}/claude-code.asc"; then
   exit 1
 fi
 
-# The failure paths below cannot be covered by the scenarios: the harness treats a failed build as a
-# failed test. The negative tests in test/claude-code/negative/ cover them: tampered_manifest.sh,
-# signed_by_another_key.sh, expired_key.sh, and two_signatures.sh.
+# A bad signature is covered by tampered_manifest.sh in test/claude-code/negative/, and each check
+# below by the test that its paragraph names in that directory.
 #
 # GOODSIG is required, not just VALIDSIG: gpg emits exactly one of GOODSIG / BADSIG / EXPSIG /
 # EXPKEYSIG / REVKEYSIG / ERRSIG per signature, and a revoked or expired key still produces a
-# VALIDSIG line. Matching VALIDSIG's last field (the primary key fingerprint) keeps working if
-# Anthropic starts signing with a subkey.
+# VALIDSIG line. Covered by expired_key.sh.
+#
+# Matching VALIDSIG's last field (the primary key fingerprint) keeps working if Anthropic starts
+# signing with a subkey. Covered by signed_by_another_key.sh.
 #
 # Exactly one signature is required because the GOODSIG and VALIDSIG checks are not tied to each
 # other: a .sig carrying an expired-key signature from the pinned key (VALIDSIG with the pinned
 # fingerprint) plus a valid signature from any other key (GOODSIG) would otherwise pass both.
+# Covered by two_signatures.sh.
 GPG_STATUS="${TMP_DIR}/gpg-status"
 GPG_STDERR="${TMP_DIR}/gpg-stderr"
 verification_failed=''
@@ -220,6 +231,7 @@ if ! curl -fsSL --retry 3 -o "${TMP_DIR}/claude" "${RELEASE_URL}/${PLATFORM}/cla
   exit 1
 fi
 
+# Covered by test/claude-code/negative/tampered_binary.sh.
 ACTUAL_CHECKSUM="$(sha256sum "${TMP_DIR}/claude" | cut -d ' ' -f 1)"
 if [ "${ACTUAL_CHECKSUM}" != "${CHECKSUM}" ]; then
   echo "${FEATURE_ID}: checksum mismatch for the ${PLATFORM} binary of ${RESOLVED_VERSION}." >&2
@@ -244,7 +256,8 @@ fi
 # which version it is, because the version appears only in the URL, so this check is the only thing
 # standing between a build that pinned a version and a different, equally well-signed release served
 # in its place. 'claude --version' prints '2.1.267 (Claude Code)', and only the leading version is
-# compared so that a change to the parenthesised suffix does not fail the install.
+# compared so that a change to the parenthesised suffix does not fail the install. Covered by
+# test/claude-code/negative/another_release_at_the_url.sh.
 case "${INSTALLED_VERSION}" in
   "${RESOLVED_VERSION}" | "${RESOLVED_VERSION} "*) ;;
   *)

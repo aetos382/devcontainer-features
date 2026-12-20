@@ -21,7 +21,7 @@ check 'claude resolves to the system-wide install' bash -c '[ "$(command -v clau
 check 'claude binary is root-owned and executable' bash -c '[ "$(stat -c "%U %a" /usr/local/bin/claude)" = "root 755" ]'
 
 # HOME is redirected so that the run does not create ~/.claude in the test container.
-check 'claude runs and reports a version' bash -c 'HOME="$(mktemp -d)" claude --version | grep -qE "^[0-9]+\.[0-9]+\.[0-9]+"'
+check 'claude runs and reports a version' bash -c 'set -o pipefail; HOME="$(mktemp -d)" claude --version | grep -qE "^[0-9]+\.[0-9]+\.[0-9]+"'
 
 check 'mount point is a mount' grep -q " $MOUNT_POINT " '/proc/mounts'
 check 'mount point is writable' test -w "$MOUNT_POINT"

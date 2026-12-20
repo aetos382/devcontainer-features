@@ -89,7 +89,7 @@
       "matchUpdateTypes": ["digest"],
       "groupName": "test base images",
       "schedule": ["* 0-5 1 * *"],
-      "description": "Refresh the digests of all test base images in one pull request a month. They must move together, because a scenario image has to be written exactly as it is in the baseImage matrix"
+      "description": "Refresh the digests of all test base images in one pull request a month. They must move together, because the images of the scenarios and the negative tests have to be written exactly as they are in the baseImage matrix"
     },
     {
       "matchManagers": ["custom.regex"],

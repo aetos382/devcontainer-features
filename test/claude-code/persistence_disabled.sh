@@ -16,7 +16,7 @@ set -e
 # shellcheck source=/dev/null
 source 'dev-container-features-test-lib'
 
-check 'claude runs and reports a version' bash -c 'HOME="$(mktemp -d)" claude --version | grep -qE "^[0-9]+\.[0-9]+\.[0-9]+"'
+check 'claude runs and reports a version' bash -c 'set -o pipefail; HOME="$(mktemp -d)" claude --version | grep -qE "^[0-9]+\.[0-9]+\.[0-9]+"'
 
 check 'profile.d snippet is not installed' bash -c '[ ! -e /etc/profile.d/claude-code.sh ]'
 check 'persistence marker is not installed' bash -c '[ ! -e /usr/local/share/claude-code/persistence-enabled ]'

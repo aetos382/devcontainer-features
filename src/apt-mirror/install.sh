@@ -7,6 +7,11 @@ FEATURE_ID='apt-mirror'
 MIRROR="${MIRROR:-}"
 SECURITY_MIRROR="${SECURITY_MIRROR:-}"
 
+# The failure paths of this script cannot be covered by the scenarios, because the harness treats a
+# failed build as a failed test, and neither can the runs that only warn. The negative tests in
+# test/apt-mirror/negative/ cover the ones whose comment names a test.
+
+# Covered by test/apt-mirror/negative/non_root_user.sh.
 if [ "$(id -u)" -ne 0 ]; then
   echo "${FEATURE_ID}: install.sh must be run as root." >&2
   exit 1
@@ -16,6 +21,7 @@ fi
 validate_url() {
   [ -n "${2}" ] || return 0
 
+  # Covered by test/apt-mirror/negative/invalid_scheme.sh.
   case "${2}" in
     http://* | https://*) ;;
     *)
@@ -26,7 +32,8 @@ validate_url() {
 
   # The value lands verbatim in the URIs field of a deb822 file, where whitespace separates one URI
   # from the next: a space would silently turn one URI into two. Control characters, a newline
-  # included, have no place in a URL either.
+  # included, have no place in a URL either. Covered by
+  # test/apt-mirror/negative/url_with_whitespace.sh.
   case "${2}" in
     *[[:space:][:cntrl:]]*)
       echo "${FEATURE_ID}: '${1}' must not contain whitespace or control characters (got '${2}')." >&2
@@ -71,6 +78,7 @@ case "${OS_ID}" in
     DEFAULT_SECURITY_NAME='deb.debian.org/debian-security'
     ;;
   *)
+    # Covered by test/apt-mirror/negative/unsupported_distribution.sh.
     echo "${FEATURE_ID}: this feature only supports Ubuntu and Debian images (ID in /etc/os-release is '${OS_ID}')." >&2
     exit 1
     ;;
@@ -147,11 +155,12 @@ replace_default() {
 # Only the deb822-style *.sources files are rewritten, which is where every supported release keeps
 # its default sources. The one-line format (sources.list, sources.list.d/*.list) is the default
 # only on releases this feature is not tested on, so it is left alone rather than rewritten
-# untested.
+# untested. Covered by test/apt-mirror/negative/one_line_sources.sh.
 #
 # For each archive an option asked for, a file either still names the default (rewrite it), or
 # already names the requested URL (nothing to do; seen on a second run with the same value, and on
-# a base image whose author configured it), or names something else (handled after the loop).
+# a base image whose author configured it), or names something else (handled after the loop). The
+# second run with the same value is covered by test/apt-mirror/negative/second_run_same_mirror.sh.
 CHANGED=0
 ARCHIVE_IN_EFFECT=0
 SECURITY_IN_EFFECT=0
@@ -190,7 +199,8 @@ done
 # Reached when the sources name neither the default nor the requested URL: after an earlier run of
 # this feature with another value, on a base image configured by other means, on Ubuntu for arm64
 # (ports.ubuntu.com), or with one-line sources. Not an error, since the image may be set up that
-# way on purpose, but the requested value is not in effect, so it must not pass silently.
+# way on purpose, but the requested value is not in effect, so it must not pass silently. Covered by
+# no_default_source.sh and second_run_another_mirror.sh in test/apt-mirror/negative/.
 # $1: option name, $2: its value, $3: the default it looked for
 warn_not_in_effect() {
   echo "${FEATURE_ID}: no apt source for ${3} found in /etc/apt/sources.list.d/*.sources; '${1}' (${2}) is NOT in effect." >&2
@@ -209,8 +219,9 @@ fi
 
 # Verifies the mirror actually works now, rather than leaving that discovery to whichever later
 # feature happens to run apt-get first with a much less obvious error. Error-Mode=any is needed
-# because apt-get update's default mode downgrades a failed fetch to a warning whenever it still
-# has an older cached index to fall back on.
+# because apt-get update's default mode reports a failed fetch as a warning and still exits 0, even
+# when there is no cached index to fall back on. Covered by
+# test/apt-mirror/negative/unreachable_mirror.sh.
 if ! apt-get -o 'APT::Update::Error-Mode=any' update -y; then
   echo "${FEATURE_ID}: apt-get update failed after rewriting apt sources (mirror='${MIRROR}', security_mirror='${SECURITY_MIRROR}'). Check that each is reachable and mirrors this distribution/release." >&2
   exit 1
