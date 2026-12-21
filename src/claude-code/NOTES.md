@@ -28,9 +28,14 @@ To update without rebuilding, run `claude install latest` (or `stable`, or an ex
 
 To keep only the installation this feature made, set `DISABLE_AUTOUPDATER` to `1` via `containerEnv` or `remoteEnv` in your `devcontainer.json`.
 
+## Requirements
+
+- `curl`, `ca-certificates`, `gnupg`, and `sha256sum` (coreutils) are needed to download and verify the release. On images with `apt-get`, the missing ones are installed automatically and remain installed afterward. On images without `apt-get`, provide them yourself; the feature fails with a message naming what is missing.
+- The install runs as root and needs `_REMOTE_USER`, both of which the devcontainer CLI provides.
+
 ## Limitations
 
-- Only tested on Debian/Ubuntu-based images on x86_64 and aarch64. The scripts rely on GNU coreutils and findutils (`stat -c`, `find ... -quit`, etc.) and `/etc/profile.d`. musl builds are selected automatically when a musl libc is detected, but Alpine is untested and additionally needs `libgcc`, `libstdc++`, and `ripgrep` for Claude Code itself.
+- Tested on Ubuntu 26.04, Ubuntu 24.04, Debian 13, and Debian 12, on `amd64` and `arm64`. Other distributions are not tested. The scripts rely on GNU coreutils and findutils (`stat -c`, `find ... -quit`, etc.) and `/etc/profile.d`. musl builds are selected automatically when a musl libc is detected, but Alpine is untested and additionally needs `libgcc`, `libstdc++`, and `ripgrep` for Claude Code itself.
 - `persistence` cannot control the mount. A feature's `mounts` is a static array, so the named volume is created even with `persistence: false`; the feature simply leaves it unused and does not set `CLAUDE_CONFIG_DIR`.
 - If `CLAUDE_CONFIG_DIR` is already set (via Dockerfile `ENV` or `containerEnv`) to a different path, your value is kept and this feature persists nothing. A warning is printed from `postCreateCommand`.
 - `CLAUDE_CONFIG_DIR` is delivered through `/etc/profile.d`. It does not reach processes when `"userEnvProbe": "none"` is set, and it is not read at all if the remote user's login shell is zsh (Debian/Ubuntu's zsh does not source `/etc/profile.d` by default). A warning is printed from `postCreateCommand` in this case as well.
