@@ -14,6 +14,10 @@
 - `CLAUDE_CONFIG_DIR` defaults to the mount point through `/etc/profile.d/claude-code.sh`. Claude Code then stores both the `~/.claude` contents and `.claude.json` (OAuth account, global settings) inside the volume.
 - The mount point is owned by the remote user. Ownership is set at build time and re-checked by the feature's entrypoint on every container start, so it follows UID changes made by `updateRemoteUserUID`. If the entrypoint could not fix ownership (for example, because the container does not run as root), `postCreateCommand` retries recursively with passwordless `sudo`, and fails with an error if the mount point or its contents are still not owned by the remote user.
 
+### Running twice on one image
+
+The later run wins, for the binary and for `persistence` alike: it installs the version it resolves over the earlier one, and `persistence: false` after an earlier run with `true`, such as one in a prebuilt base image, removes the profile.d snippet and the marker that run left, and the mount point when it is empty. What the volume holds is not touched.
+
 ## Updating
 
 A dev container is normally rebuilt rather than updated in place, and a rebuild is the intended way to move to a newer Claude Code.

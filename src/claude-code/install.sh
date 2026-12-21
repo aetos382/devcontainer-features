@@ -19,6 +19,17 @@ SIGNING_KEY_FINGERPRINT='31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE'
 CC_VERSION="${VERSION:-latest}"
 PERSISTENCE="${PERSISTENCE:-true}"
 
+# The CLI does not enforce the boolean type, so a value such as "True" would otherwise be taken as
+# false, and the Feature user would lose their login on every rebuild without a word. Covered by
+# test/claude-code/negative/invalid_persistence.sh.
+case "${PERSISTENCE}" in
+  true | false) ;;
+  *)
+    echo "${FEATURE_ID}: invalid persistence '${PERSISTENCE}'; expected true or false." >&2
+    exit 1
+    ;;
+esac
+
 # The failure paths of this script cannot be covered by the scenarios, because the harness treats a
 # failed build as a failed test. The negative tests in test/claude-code/negative/ cover the ones whose
 # comment names a test.
@@ -301,6 +312,15 @@ EOF
   # devcontainer-feature.json wires up entrypoint.sh and postCreateCommand unconditionally, because
   # neither can be made conditional on an option. This marker is what tells them persistence is on.
   : > "${SHARE_DIR}/persistence-enabled"
+else
+  # An earlier run on this image, such as one in a prebuilt base image, may have turned persistence
+  # on. The later run wins, so undo what that run created. The mount point goes only when it is
+  # empty: Docker creates it anyway when it mounts the volume, and anything inside it is not this
+  # script's to delete. Covered by test/claude-code/negative/second_run_without_persistence.sh.
+  rm -f "${SHARE_DIR}/persistence-enabled" "/etc/profile.d/${FEATURE_ID}.sh"
+  if [ -d "${MOUNT_POINT}" ] && [ -z "$(ls -A "${MOUNT_POINT}")" ]; then
+    rmdir "${MOUNT_POINT}"
+  fi
 fi
 
 echo "${FEATURE_ID}: installed Claude Code ${RESOLVED_VERSION} (${PLATFORM}) at ${INSTALL_PATH}"
