@@ -9,7 +9,9 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
-# The unsupported-architecture exit is covered by
+# Only the architectures that CI tests this feature on (test/shellcheck/architectures.json) are
+# accepted. Upstream also publishes riscv64 and armv6hf builds, but an untested branch and its digest
+# could break on an update without anyone noticing. The unsupported-architecture exit is covered by
 # test/shellcheck/negative/unsupported_architecture.sh.
 case "$(uname -m)" in
   x86_64 | amd64)
@@ -17,13 +19,6 @@ case "$(uname -m)" in
     ;;
   aarch64 | arm64)
     ARCH='aarch64'
-    ;;
-  riscv64)
-    ARCH='riscv64'
-    ;;
-  # Upstream's only 32-bit ARM build targets ARMv6 with hard float, which ARMv7 also runs.
-  armv6l | armv7l)
-    ARCH='armv6hf'
     ;;
   *)
     echo "${FEATURE_ID}: unsupported architecture '$(uname -m)'." >&2
@@ -53,8 +48,6 @@ esac
 ARCHIVES='
 11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e  shellcheck-v0.12.0.linux.x86_64.tar.gz
 67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed  shellcheck-v0.12.0.linux.aarch64.tar.gz
-ecf75f8c34d11a61a11b7244f93b23226c7f6bbe2f7d692547e717f59605ebc6  shellcheck-v0.12.0.linux.riscv64.tar.gz
-b92d9772a4120fe310d6983fee7fa2341858b510b91c928db58c917cbb9862b9  shellcheck-v0.12.0.linux.armv6hf.tar.gz
 '
 
 # '|| true' because grep exits 1 when nothing matches, which the check below reports with a message
@@ -77,8 +70,8 @@ ARCHIVE_NAME="${ARCHIVE_LINE#*  }"
 SHELLCHECK_VERSION="${ARCHIVE_NAME#shellcheck-}"
 SHELLCHECK_VERSION="${SHELLCHECK_VERSION%%.linux.*}"
 
-# CI does not build on every architecture listed above, so a line for one it skips that names
-# another version would go unnoticed there and install another ShellCheck on that architecture.
+# A line that names another version would install another ShellCheck on its architecture than on
+# the other one.
 if printf '%s\n' "${ARCHIVES}" | grep . | grep -qvF "  shellcheck-${SHELLCHECK_VERSION}.linux."; then
   echo "${FEATURE_ID}: the pinned archives do not all belong to ShellCheck ${SHELLCHECK_VERSION}. This is a bug in the feature; please report it." >&2
   exit 1

@@ -47,7 +47,7 @@ Because `devcontainer-lock.json` pins the feature version, it pins the ShellChec
 ## Limitations
 
 - Tested on Ubuntu 26.04, Ubuntu 24.04, Debian 13, and Debian 12. Other distributions are not tested.
-- Linux only. Tested on `x86_64` and `aarch64`. Upstream's `riscv64` and 32-bit ARM (`armv6hf`, used for `armv6l` and `armv7l`) builds are installed the same way but are not tested.
+- Linux only, on `x86_64` and `aarch64`, the architectures it is tested on. Upstream also publishes `riscv64` and 32-bit ARM builds, but this feature fails on those architectures rather than install what it does not test.
 
 
 ---
