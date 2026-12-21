@@ -24,6 +24,30 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
+# Checked before anything else uses the value, and before apt-get, so that a bad value fails
+# without touching the network. Locale names consist of these characters only; anything else, a
+# newline in particular, would let the value pass the grep -x lookups below as several patterns and
+# end up in /etc/locale.gen and the profile.d snippet. Covered by
+# test/locale/negative/invalid_characters.sh.
+case "${LOCALE}" in
+  *[!A-Za-z0-9_@.-]*)
+    echo "${FEATURE_ID}: invalid locale '${LOCALE}'; a locale name such as ja_JP has only letters, digits, '_', '@', '.', and '-'." >&2
+    exit 1
+    ;;
+esac
+
+# Rejected explicitly, rather than left to fail the lookup below: /usr/share/i18n/SUPPORTED lists
+# some locales' UTF-8 form under the plain name (e.g. "ja_JP.UTF-8"), so a value that already
+# includes the suffix could otherwise coincidentally match a real SUPPORTED entry instead of being
+# caught as user error. Checked here, before apt-get, for the same reason as the characters above.
+# Covered by test/locale/negative/utf8_suffix.sh.
+case "${LOCALE}" in
+  *[Uu][Tt][Ff]?8*)
+    echo "${FEATURE_ID}: '${LOCALE}' must not include the '.UTF-8' suffix; it is appended automatically." >&2
+    exit 1
+    ;;
+esac
+
 # localedef itself ships in libc-bin and is present on a bare Debian/Ubuntu image; the charmaps and
 # locale sources it needs come from the 'locales' package, so that directory, not the command, is
 # what decides whether 'locales' still needs installing.
@@ -37,17 +61,6 @@ if [ ! -d '/usr/share/i18n/charmaps' ]; then
   DEBIAN_FRONTEND='noninteractive' apt-get install -y --no-install-recommends 'locales'
   rm -rf /var/lib/apt/lists/*
 fi
-
-# Rejected explicitly, rather than left to fail the lookup below: /usr/share/i18n/SUPPORTED lists
-# some locales' UTF-8 form under the plain name (e.g. "ja_JP.UTF-8"), so a value that already
-# includes the suffix could otherwise coincidentally match a real SUPPORTED entry instead of being
-# caught as user error. Covered by test/locale/negative/utf8_suffix.sh.
-case "${LOCALE}" in
-  *[Uu][Tt][Ff]?8*)
-    echo "${FEATURE_ID}: '${LOCALE}' must not include the '.UTF-8' suffix; it is appended automatically." >&2
-    exit 1
-    ;;
-esac
 
 # Checked against /usr/share/i18n/SUPPORTED (rather than left to localedef) so that a typo fails
 # with a message that names the feature and the value it rejected, instead of localedef's

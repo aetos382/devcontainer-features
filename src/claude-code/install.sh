@@ -30,6 +30,17 @@ case "${PERSISTENCE}" in
     ;;
 esac
 
+# The format of the version is checked further down, once a channel is resolved, with grep, which
+# judges each line on its own: a value with a newline would pass on its first line. Rejecting every
+# character that neither a channel nor a version contains rules that out, and keeps '/' out of the
+# URLs. Covered by test/claude-code/negative/version_with_newline.sh.
+case "${CC_VERSION}" in
+  *[!0-9A-Za-z.-]*)
+    echo "${FEATURE_ID}: invalid version '${CC_VERSION}'; expected latest, stable, or a version such as 2.1.267." >&2
+    exit 1
+    ;;
+esac
+
 # The failure paths of this script cannot be covered by the scenarios, because the harness treats a
 # failed build as a failed test. The negative tests in test/claude-code/negative/ cover the ones whose
 # comment names a test.
@@ -135,9 +146,10 @@ esac
 # Catches an HTML error page here rather than at the manifest URL, where it would surface as a 404
 # and send the reader after a version that was never the problem. Anchored at both ends so that
 # nothing unexpected reaches the URLs and the shell patterns built from this below; the optional
-# suffix matches what the official installer accepts, for prerelease builds. Covered by
+# suffix is for prerelease builds, and takes only the characters a prerelease tag uses, so that a
+# channel response cannot bring '/' or '..' into the URLs either. Covered by
 # test/claude-code/negative/invalid_version.sh.
-if ! printf '%s\n' "${RESOLVED_VERSION}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[^[:space:]]+)?$'; then
+if ! printf '%s\n' "${RESOLVED_VERSION}" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
   echo "${FEATURE_ID}: '${RESOLVED_VERSION}' does not look like a Claude Code version." >&2
   echo "${FEATURE_ID}: if the 'version' option named a channel, downloads.claude.ai may be unreachable or unavailable in this region (https://www.anthropic.com/supported-countries)." >&2
   exit 1
