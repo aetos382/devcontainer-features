@@ -16,9 +16,9 @@
       "integrity": "sha256:f8eefb9bc3876c6ee411215cb5a287c8a746fab26d20d6fa37ae5262422d8cf9"
     },
     "ghcr.io/aetos382/devcontainer-features/shellcheck:1": {
-      "version": "1.0.0",
-      "resolved": "ghcr.io/aetos382/devcontainer-features/shellcheck@sha256:1a48afcf3eb734c73bb58b277474e738dec9bd5bac69d53d9e631a60e7c3a2db",
-      "integrity": "sha256:1a48afcf3eb734c73bb58b277474e738dec9bd5bac69d53d9e631a60e7c3a2db"
+      "version": "1.0.1",
+      "resolved": "ghcr.io/aetos382/devcontainer-features/shellcheck@sha256:ffe52a665bec37c7c9e56e41e22d60e2956d5eee123b76d4b14dd1132ddd9d78",
+      "integrity": "sha256:ffe52a665bec37c7c9e56e41e22d60e2956d5eee123b76d4b14dd1132ddd9d78"
     },
     "ghcr.io/aetos382/devcontainer-features/timezone:1": {
       "version": "1.0.1",
