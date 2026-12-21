@@ -19,6 +19,7 @@ esac
 # failed build as a failed test. The negative tests in test/locale/negative/ cover the ones whose
 # comment names a test.
 
+# Covered by test/locale/negative/non_root_user.sh.
 if [ "$(id -u)" -ne 0 ]; then
   echo "${FEATURE_ID}: install.sh must be run as root." >&2
   exit 1
@@ -51,6 +52,7 @@ esac
 # localedef itself ships in libc-bin and is present on a bare Debian/Ubuntu image; the charmaps and
 # locale sources it needs come from the 'locales' package, so that directory, not the command, is
 # what decides whether 'locales' still needs installing.
+# The exit without apt-get is covered by test/locale/negative/no_apt_get.sh.
 if [ ! -d '/usr/share/i18n/charmaps' ]; then
   if ! command -v 'apt-get' >/dev/null 2>&1; then
     echo "${FEATURE_ID}: the 'locales' package is required but apt-get is unavailable to install it." >&2

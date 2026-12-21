@@ -45,6 +45,7 @@ esac
 # failed build as a failed test. The negative tests in test/claude-code/negative/ cover the ones whose
 # comment names a test.
 
+# Covered by test/claude-code/negative/non_root_user.sh.
 if [ "$(id -u)" -ne 0 ]; then
   echo "${FEATURE_ID}: install.sh must be run as root." >&2
   exit 1
@@ -52,6 +53,7 @@ fi
 
 cd "$(dirname "$0")"
 
+# Covered by test/claude-code/negative/no_remote_user.sh.
 if [ -z "${_REMOTE_USER:-}" ]; then
   echo "${FEATURE_ID}: _REMOTE_USER is not set; install.sh must be run by the devcontainer CLI." >&2
   exit 1
@@ -65,6 +67,8 @@ fi
 
 # uname -m rather than 'dpkg --print-architecture' so that architecture detection does not itself
 # depend on Debian tooling.
+# The unsupported-architecture exit is covered by
+# test/claude-code/negative/unsupported_architecture.sh.
 case "$(uname -m)" in
   x86_64 | amd64) ARCH='x64' ;;
   aarch64 | arm64) ARCH='arm64' ;;
@@ -110,6 +114,8 @@ if command -v 'curl' >/dev/null 2>&1 && [ ! -e '/etc/ssl/certs/ca-certificates.c
   fi
 fi
 
+# The exit for missing dependencies without apt-get is covered by
+# test/claude-code/negative/no_apt_get.sh.
 if [ -n "${MISSING_PACKAGES}" ]; then
   if ! command -v 'apt-get' >/dev/null 2>&1; then
     echo "${FEATURE_ID}: the following are required but missing, and apt-get is unavailable to install them:${MISSING_PACKAGES}" >&2
@@ -202,6 +208,7 @@ GNUPGHOME="${TMP_DIR}/gnupg"
 export GNUPGHOME
 mkdir -p "${GNUPGHOME}"
 chmod 700 "${GNUPGHOME}"
+# Covered by test/claude-code/negative/unimportable_key.sh.
 if ! gpg --batch --quiet --import "${TMP_DIR}/claude-code.asc"; then
   echo "${FEATURE_ID}: could not import the release signing key downloaded from ${KEY_URL} (see gpg's message above)." >&2
   exit 1
@@ -245,11 +252,13 @@ fi
 CHECKSUM="$(tr -d ' \n\t' < "${TMP_DIR}/manifest.json" |
   sed -n "s/.*\"${PLATFORM}\":{[^}]*\"checksum\":\"\([a-f0-9]\{64\}\)\".*/\1/p" | head -n 1)"
 
+# Covered by test/claude-code/negative/missing_checksum.sh.
 if [ -z "${CHECKSUM}" ]; then
   echo "${FEATURE_ID}: the signed ${RESOLVED_VERSION} manifest carries no checksum for platform '${PLATFORM}'." >&2
   exit 1
 fi
 
+# Covered by test/claude-code/negative/failed_binary_download.sh.
 if ! curl -fsSL --retry 3 -o "${TMP_DIR}/claude" "${RELEASE_URL}/${PLATFORM}/claude"; then
   echo "${FEATURE_ID}: failed to download the ${PLATFORM} binary from ${RELEASE_URL}/${PLATFORM}/claude (see curl's message above)." >&2
   exit 1
@@ -270,6 +279,7 @@ chmod 755 "${TMP_DIR}/claude"
 # $INSTALL_PATH. HOME and CLAUDE_CONFIG_DIR are redirected so that the run cannot seed configuration
 # into root's home directory, which post-create.sh would later report as a conflicting ~/.claude.
 mkdir -p "${TMP_DIR}/home"
+# Covered by test/claude-code/negative/binary_does_not_run.sh.
 if ! INSTALLED_VERSION="$(HOME="${TMP_DIR}/home" CLAUDE_CONFIG_DIR="${TMP_DIR}/home/.claude" "${TMP_DIR}/claude" --version)"; then
   echo "${FEATURE_ID}: the verified ${PLATFORM} binary failed to run on this image (see the error above)." >&2
   echo "${FEATURE_ID}: if the image's libc is not what '${PLATFORM}' implies, platform detection picked the wrong build." >&2

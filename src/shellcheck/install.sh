@@ -4,6 +4,7 @@ set -eu
 FEATURE_ID='shellcheck'
 INSTALL_PATH='/usr/local/bin/shellcheck'
 
+# Covered by test/shellcheck/negative/non_root_user.sh.
 if [ "$(id -u)" -ne 0 ]; then
   echo "${FEATURE_ID}: install.sh must be run as root." >&2
   exit 1
