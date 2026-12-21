@@ -11,6 +11,7 @@ ZONEINFO="/usr/share/zoneinfo/${TIMEZONE}"
 # failed build as a failed test. The negative tests in test/timezone/negative/ cover the ones whose
 # comment names a test.
 
+# Covered by test/timezone/negative/non_root_user.sh.
 if [ "$(id -u)" -ne 0 ]; then
   echo "${FEATURE_ID}: install.sh must be run as root." >&2
   exit 1
@@ -30,6 +31,7 @@ is_valid_zoneinfo() {
   [ "$(head -c 4 "${resolved}" 2>/dev/null)" = 'TZif' ]
 }
 
+# The exit without apt-get is covered by test/timezone/negative/no_apt_get.sh.
 if ! is_valid_zoneinfo; then
   if ! command -v 'apt-get' >/dev/null 2>&1; then
     echo "${FEATURE_ID}: the 'tzdata' package is required but apt-get is unavailable to install it." >&2

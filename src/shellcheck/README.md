@@ -25,6 +25,7 @@ Installs ShellCheck from its GitHub release archive, verifying the archive again
 - ShellCheck publishes no checksum files or signatures, so the pinned digests are sha256 digests of the release assets as they were when this feature version was prepared; for a new ShellCheck version, Renovate computes them from the assets it downloads. They detect a download that was corrupted or substituted after this feature version was released. They do not protect against a release asset that had already been tampered with when its digest was taken.
 - The downloaded binary is run once before it is installed, so that a binary that cannot run on the image fails the build instead of landing on `PATH`. The version it reports is not checked separately, because the digest already pins the exact bytes.
 - The VS Code ShellCheck extension (`timonwong.shellcheck`) is added, with `shellcheck.executablePath` pointed at the installed binary so that the extension does not fall back to the copy it bundles.
+- Running the feature a second time on the same image installs the same binary over the first. The feature has no options, so the result is the same.
 
 ## Versioning
 
@@ -47,7 +48,7 @@ Because `devcontainer-lock.json` pins the feature version, it pins the ShellChec
 ## Limitations
 
 - Tested on Ubuntu 26.04, Ubuntu 24.04, Debian 13, and Debian 12. Other distributions are not tested.
-- Linux only. Tested on `x86_64` and `aarch64`. Upstream's `riscv64` and 32-bit ARM (`armv6hf`, used for `armv6l` and `armv7l`) builds are installed the same way but are not tested.
+- Linux only, on `x86_64` and `aarch64`, the architectures it is tested on. Upstream also publishes `riscv64` and 32-bit ARM builds, but this feature fails on those architectures rather than install what it does not test.
 
 
 ---
