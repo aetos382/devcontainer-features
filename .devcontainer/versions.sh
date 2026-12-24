@@ -1,7 +1,6 @@
 # shellcheck shell=bash
 # 開発ツールのバージョン。source して使う。
-# 読むのは update-content.sh（devcontainer への導入）、CI の actions-lock ジョブ、
-# pre-commit hook（ツールが無いときの案内に使う）。
+# 読むのは update-content.sh（devcontainer への導入）と、CI の actions-lock ジョブ。
 #
 # export は代入とは別の行に書く。Renovate の custom manager（presets/devcontainer）は、
 # `# renovate:` コメントの直後の行が `XXX_VERSION='...'` で始まることを前提にしているため。
