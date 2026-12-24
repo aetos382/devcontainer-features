@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 開発ツールの導入。
 # - devcontainer CLI: フィーチャーのテスト（devcontainer features test）に使う。
-# - gh-actions-lock: actions.lock の更新と、pre-commit hook での検証に使う。
+# - gh-actions-lock: actions.lock の更新に使う。
 # postCreateCommand ではなく updateContentCommand で入れるのは、Codespaces の
 # prebuild にこの結果を含めるため。
 set -euo pipefail
@@ -22,8 +22,7 @@ if [ "${installed}" != "${GH_ACTIONS_LOCK_VERSION}" ]; then
   fi
   gh extension install 'github/gh-actions-lock' --pin "${GH_ACTIONS_LOCK_VERSION}"
 fi
-# pre-commit hook がこの拡張機能を使うので、動かないことにコミットの時点ではなく作成の時点で
-# 気付けるよう、起動できることも確かめる。
+# 動かないことに、使う時点ではなく作成の時点で気付けるよう、起動できることも確かめる。
 if ! gh actions-lock --help >/dev/null 2>&1; then
   echo "update-content: gh actions-lock does not run after installing gh-actions-lock ${GH_ACTIONS_LOCK_VERSION}." >&2
   exit 1

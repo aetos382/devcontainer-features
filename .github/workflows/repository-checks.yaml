@@ -22,7 +22,7 @@ jobs:
     uses: aetos382/renovate-presets/.github/workflows/renovate-config.yml@main
 
   # A mismatch between the workflows and actions.lock, or a lockfile that cannot be read, does not
-  # show in the workflows themselves, and the pre-commit hook can be bypassed, so it is stopped here.
+  # show in the workflows themselves, so it is stopped here.
   actions-lock:
     runs-on: ubuntu-latest
     # The token is handed to an extension fetched by tag, so it is kept read-only.
