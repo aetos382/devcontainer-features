@@ -4,21 +4,21 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/ci.yml':
-        - 'aetos382/actions@v1.2.0'
+        - 'aetos382/actions@v1.5.0'
     '.github/workflows/release.yaml':
         - 'actions/checkout@v7.0.1'
         - 'devcontainers/action@v1.4.4'
     '.github/workflows/repository-checks.yaml':
-        - 'aetos382/actions@v1.2.0'
+        - 'aetos382/actions@v1.5.0'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'aetos382/actions@v1.2.0':
-        ref: 'v1.2.0'
-        commit: 'sha1-a152b1c14977afecd9be885268d61988fa55376c'
+    'aetos382/actions@v1.5.0':
+        ref: 'v1.5.0'
+        commit: 'sha1-f60e24ea334588fab67250fd8b017baa80c4b4b4'
         owner_id: 2569664
         repo_id: 1491005251
     'devcontainers/action@v1.4.4':
