@@ -68,6 +68,16 @@
     },
     {
       "customType": "regex",
+      "managerFilePatterns": ["/^src/codex/install\\.sh$/"],
+      "matchStrings": [
+        "(?<currentDigest>[a-f0-9]{64})  (?<currentValue>v\\d+\\.\\d+\\.\\d+)/cosign-linux-[a-z0-9]+\\n"
+      ],
+      "depNameTemplate": "sigstore/cosign",
+      "datasourceTemplate": "github-release-attachments",
+      "description": "The cosign binaries that the codex feature verifies signatures with, one dependency per line of COSIGN_BINARIES in install.sh. As for ShellCheck, each line gets the digest of the asset of its own architecture"
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
       "matchStrings": ["\\n      devcontainer-cli-version: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"\\n"],
       "depNameTemplate": "@devcontainers/cli",
