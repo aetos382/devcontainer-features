@@ -1,13 +1,13 @@
 {
   "non_root_user": {
-    "image": "mcr.microsoft.com/devcontainers/base:3-ubuntu26.04@sha256:91eff046d5c12318fc98e59258982b87ba896c467427ed8b5dab5a02107a5db7",
+    "image": "mcr.microsoft.com/devcontainers/base:3-ubuntu26.04@sha256:e15941f70f26542ef9b0ef4bb64f88b8ecdfe8c3372e730ab6e405792805e742",
     "remoteUser": "vscode",
     "features": {
       "claude-code": {}
     }
   },
   "existing_claude_config_dir": {
-    "image": "mcr.microsoft.com/devcontainers/base:3-ubuntu26.04@sha256:91eff046d5c12318fc98e59258982b87ba896c467427ed8b5dab5a02107a5db7",
+    "image": "mcr.microsoft.com/devcontainers/base:3-ubuntu26.04@sha256:e15941f70f26542ef9b0ef4bb64f88b8ecdfe8c3372e730ab6e405792805e742",
     "containerEnv": {
       "CLAUDE_CONFIG_DIR": "/tmp/claude-custom"
     },
@@ -16,7 +16,7 @@
     }
   },
   "persistence_disabled": {
-    "image": "mcr.microsoft.com/devcontainers/base:3-ubuntu24.04@sha256:21e9e3275736cb3bc33a2904b279a2ab292c51fedd53c2963463627d4586c3e6",
+    "image": "mcr.microsoft.com/devcontainers/base:3-ubuntu24.04@sha256:88171bb581e19bbb45db77a16a3a5475e2f9ddce025b044c2e5a69a6a1e24fa1",
     "remoteUser": "vscode",
     "features": {
       "claude-code": {
@@ -25,7 +25,7 @@
     }
   },
   "pinned_version": {
-    "image": "debian:12@sha256:2c037a04925515fdd6ea85ea14a682d0e79931f5e9f5d07b6dbfc6ba12f9e858",
+    "image": "debian:12@sha256:b67460dbc208490b4a9bc304fbf64bdbba683ac535343686e2fe5639eeffd9e6",
     "remoteUser": "root",
     "features": {
       "claude-code": {

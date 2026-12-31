@@ -15,7 +15,7 @@ stderr_file="$(mktemp)"
 container=''
 trap 'rm -f "${stderr_file}"; [ -z "${container}" ] || docker rm -f "${container}" >/dev/null' EXIT
 container="$(docker run -d --label dev-container-feature-development.negative-test=apt-mirror/one_line_sources \
-  -v "${PWD}/src/apt-mirror:/mnt/f:ro" mcr.microsoft.com/devcontainers/base:3-ubuntu26.04@sha256:91eff046d5c12318fc98e59258982b87ba896c467427ed8b5dab5a02107a5db7 sleep infinity)"
+  -v "${PWD}/src/apt-mirror:/mnt/f:ro" mcr.microsoft.com/devcontainers/base:3-ubuntu26.04@sha256:e15941f70f26542ef9b0ef4bb64f88b8ecdfe8c3372e730ab6e405792805e742 sleep infinity)"
 
 docker exec "${container}" sh -c 'rm -f /etc/apt/sources.list.d/*.sources
   echo "deb http://archive.ubuntu.com/ubuntu/ resolute main" > /etc/apt/sources.list'

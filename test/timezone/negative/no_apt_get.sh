@@ -14,7 +14,7 @@ stderr_file="$(mktemp)"
 container=''
 trap 'rm -f "${stderr_file}"; [ -z "${container}" ] || docker rm -f "${container}" >/dev/null' EXIT
 container="$(docker run -d --label dev-container-feature-development.negative-test=timezone/no_apt_get \
-  -v "${PWD}/src/timezone:/mnt/f:ro" ubuntu:24.04@sha256:534baea6a22c03a63003dbc8dbe78fe34bc0d7e595d9a9dc9834884ff530eb55 sleep infinity)"
+  -v "${PWD}/src/timezone:/mnt/f:ro" ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 sleep infinity)"
 
 docker exec "${container}" test ! -e /usr/share/zoneinfo/Asia/Tokyo ||
   fail 'the image already has tzdata, so install.sh would not need apt-get.'
