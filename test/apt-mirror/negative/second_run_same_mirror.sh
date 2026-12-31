@@ -17,7 +17,7 @@ stderr_file="$(mktemp)"
 container=''
 trap 'rm -f "${stderr_file}"; [ -z "${container}" ] || docker rm -f "${container}" >/dev/null' EXIT
 container="$(docker run -d --label dev-container-feature-development.negative-test=apt-mirror/second_run_same_mirror \
-  -v "${PWD}/src/apt-mirror:/mnt/f:ro" debian:13@sha256:913f6706df59a68922d1dd08f78c2476560a8d367897200a6005b00e5f67c2d5 sleep infinity)"
+  -v "${PWD}/src/apt-mirror:/mnt/f:ro" debian:13@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c sleep infinity)"
 
 # The first run. Its failure fails the case, and its messages stay in the log.
 docker exec -e MIRROR='http://ftp.jp.debian.org/debian' "${container}" sh /mnt/f/install.sh
